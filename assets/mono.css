@@ -75,7 +75,7 @@ a.inline:hover, article a:hover { color: #FFFFFF !important; text-decoration-col
 .hero .lede { max-width: 640px !important; }
 
 /* Portrait cutout */
-.portrait { position: relative; width: 200px; height: 200px; margin: 0 auto 18px; }
+.portrait { position: relative; width: 96px; height: 96px; margin: 0 auto 14px; }
 .portrait::before {
   content: ""; position: absolute; inset: 8% 4% 0; border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.14), transparent 68%);
@@ -86,4 +86,4 @@ a.inline:hover, article a:hover { color: #FFFFFF !important; text-decoration-col
   mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
 }
 .hero { padding-top: 150px !important; }
-@media (max-width: 820px) { .portrait { width: 160px; height: 160px; } .hero { padding-top: 120px !important; } }
+@media (max-width: 820px) { .portrait { width: 84px; height: 84px; } .hero { padding-top: 120px !important; } }
