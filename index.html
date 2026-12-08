@@ -98,7 +98,7 @@
       -webkit-backdrop-filter: blur(14px);
     }
     .brand { font-family: "Space Mono", monospace; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; }
-    .brand .seed { width: 10px; height: 10px; border-radius: 50% 0 50% 50%; background: var(--moss); transform: rotate(-45deg); }
+    .brand .seed { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 25%, transparent); }
     .nav-links { display: flex; align-items: center; gap: 22px; }
     .nav-links a { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink-muted); transition: color 0.3s; }
     .nav-links a:hover { color: var(--ink); }
@@ -145,28 +145,28 @@
     .btn-ghost { border: 1px solid var(--line-strong); }
     .btn-ghost:hover { border-color: var(--gold); }
 
-    /* Circuit-plant illustration */
-    .plant { width: 100%; max-width: 420px; justify-self: end; overflow: visible; }
-    .plant .trace { fill: none; stroke: var(--moss); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 600; stroke-dashoffset: 600; animation: grow 2.4s cubic-bezier(.4,0,.2,1) forwards; }
-    .plant .trace.b1 { animation-delay: 0.9s; }
-    .plant .trace.b2 { animation-delay: 1.3s; }
-    .plant .trace.b3 { animation-delay: 1.7s; }
-    .plant .root { fill: none; stroke: var(--clay); stroke-width: 2; stroke-dasharray: 3 6; stroke-linecap: round; }
-    .plant .ground { stroke: var(--line-strong); stroke-width: 1.5; }
-    .plant .via { fill: var(--bg); stroke: var(--gold); stroke-width: 2.5; opacity: 0; animation: appear 0.5s ease forwards; }
-    .plant .leaf { opacity: 0; animation: unfurl 0.8s cubic-bezier(.3,1.4,.5,1) forwards; transform-box: fill-box; transform-origin: 0% 50%; }
-    .plant .leaf path.blade { fill: var(--sage); }
-    .plant .leaf path.rib { stroke: var(--moss); stroke-width: 1.5; fill: none; }
-    .plant .sun { fill: var(--gold); transform-box: fill-box; transform-origin: center; animation: breathe 6s ease-in-out infinite; }
-    .plant .halo { fill: var(--glow); transform-box: fill-box; transform-origin: center; animation: breathe 6s ease-in-out infinite reverse; }
-    .plant .ring { fill: none; stroke: var(--gold); stroke-width: 1.2; stroke-dasharray: 2 7; }
-    .plant .orbit { transform-box: view-box; transform-origin: 310px 84px; animation: spin 18s linear infinite; }
-    .plant .orbit circle { fill: var(--terracotta); }
+    /* Space illustration */
+    .space { width: 100%; max-width: 440px; justify-self: end; overflow: visible; }
+    .space .planet { fill: var(--gold); }
+    .space .shade { fill: var(--bg); opacity: 0.22; }
+    .space .band { fill: none; stroke: var(--terracotta); stroke-width: 6; opacity: 0.55; }
+    .space .ring-back, .space .ring-front { fill: none; stroke: var(--sage); stroke-width: 3; stroke-linecap: round; }
+    .space .ring-back { opacity: 0.45; }
+    .space .halo { fill: var(--glow); transform-box: fill-box; transform-origin: center; animation: breathe 7s ease-in-out infinite; }
+    .space .orbit-path { fill: none; stroke: var(--line-strong); stroke-width: 1.2; stroke-dasharray: 2 7; }
+    .space .moon-orbit { transform-box: view-box; transform-origin: 250px 270px; animation: spin 22s linear infinite; }
+    .space .moon { fill: var(--terracotta); }
+    .space .const-line { fill: none; stroke: var(--sage); stroke-width: 1.4; stroke-dasharray: 400; stroke-dashoffset: 400; animation: grow 3s ease forwards 0.4s; }
+    .space .star { fill: var(--ink); transform-box: fill-box; transform-origin: center; animation: twinkle 3.6s ease-in-out infinite; }
+    .space .star.gold { fill: var(--accent-text); }
+    .space .dust { fill: var(--ink-muted); animation: fade 4s ease-in-out infinite; }
+    .space .comet { stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; opacity: 0; animation: comet 9s ease-in 2s infinite; }
     @keyframes grow { to { stroke-dashoffset: 0; } }
-    @keyframes appear { to { opacity: 1; } }
-    @keyframes unfurl { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: scale(1); } }
     @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
     @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes twinkle { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.55); opacity: 0.6; } }
+    @keyframes fade { 0%,100% { opacity: 0.85; } 50% { opacity: 0.25; } }
+    @keyframes comet { 0% { opacity: 0; transform: translate(0,0); } 3% { opacity: 0.9; } 10% { opacity: 0; transform: translate(-140px, 70px); } 100% { opacity: 0; transform: translate(-140px, 70px); } }
 
     /* Sections */
     section.block { padding: 90px 0; }
@@ -240,7 +240,7 @@
     @media (max-width: 820px) {
       .hero { padding: 140px 0 60px; }
       .hero-grid { grid-template-columns: 1fr; }
-      .plant { justify-self: center; max-width: 300px; order: -1; }
+      .space { justify-self: center; max-width: 300px; order: -1; }
       .nav-links a.hide-sm { display: none; }
       .about-grid { grid-template-columns: 1fr; }
       .exp-card { grid-template-columns: 1fr; padding: 28px; border-radius: 22px; }
@@ -249,7 +249,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
-      .plant .trace { stroke-dashoffset: 0; }
+      .space .const-line { stroke-dashoffset: 0; }
     }
   </style>
 </head>
@@ -280,41 +280,34 @@
         </div>
       </div>
 
-      <svg class="plant" viewBox="0 0 400 470" role="img" aria-label="A plant whose stems are circuit traces, growing toward a sun">
-        <!-- sun -->
-        <circle class="halo" cx="310" cy="84" r="70"/>
-        <circle class="ring" cx="310" cy="84" r="56"/>
-        <circle class="ring" cx="310" cy="84" r="78"/>
-        <circle class="sun" cx="310" cy="84" r="36"/>
-        <g class="orbit"><circle cx="310" cy="6" r="5"/></g>
+      <svg class="space" viewBox="0 0 400 470" role="img" aria-label="A ringed planet with an orbiting moon, beside a constellation of stars">
+        <!-- background dust -->
+        <circle class="dust" style="animation-delay:0s" cx="220" cy="40" r="1.6"/><circle class="dust" style="animation-delay:1s" cx="300" cy="130" r="1.4"/><circle class="dust" style="animation-delay:2s" cx="392" cy="180" r="1.8"/><circle class="dust" style="animation-delay:0.6s" cx="30" cy="250" r="1.5"/><circle class="dust" style="animation-delay:1.4s" cx="120" cy="420" r="1.6"/><circle class="dust" style="animation-delay:2.4s" cx="210" cy="450" r="1.3"/><circle class="dust" style="animation-delay:3s" cx="330" cy="30" r="1.2"/><circle class="dust" style="animation-delay:1.8s" cx="70" cy="20" r="1.4"/><circle class="dust" style="animation-delay:0.3s" cx="395" cy="300" r="1.3"/>
 
-        <!-- ground + roots -->
-        <line class="ground" x1="60" y1="410" x2="340" y2="410"/>
-        <path class="root" d="M200 410 V432 L168 458"/>
-        <path class="root" d="M200 432 L236 458"/>
-        <path class="root" d="M200 418 L130 440"/>
+        <!-- constellation -->
+        <path class="const-line" d="M36 70 L84 52 L128 74 L162 108 L150 160 L206 178 L220 128 L162 108"/>
+        <path class="star" style="animation-delay:0s" d="M36 64 Q36 70 42 70 Q36 70 36 76 Q36 70 30 70 Q36 70 36 64Z"/><path class="star" style="animation-delay:0.9s" d="M84 45 Q84 52 91 52 Q84 52 84 59 Q84 52 77 52 Q84 52 84 45Z"/><path class="star" style="animation-delay:1.7s" d="M128 68 Q128 74 134 74 Q128 74 128 80 Q128 74 122 74 Q128 74 128 68Z"/><path class="star gold" style="animation-delay:0.4s" d="M162 99 Q162 108 171 108 Q162 108 162 117 Q162 108 153 108 Q162 108 162 99Z"/><path class="star" style="animation-delay:2.1s" d="M150 154 Q150 160 156 160 Q150 160 150 166 Q150 160 144 160 Q150 160 150 154Z"/><path class="star" style="animation-delay:1.3s" d="M206 171 Q206 178 213 178 Q206 178 206 185 Q206 178 199 178 Q206 178 206 171Z"/><path class="star" style="animation-delay:2.6s" d="M220 122 Q220 128 226 128 Q220 128 220 134 Q220 128 214 128 Q220 128 220 122Z"/><path class="star gold" style="animation-delay:0.5s" d="M352 63 Q352 70 359 70 Q352 70 352 77 Q352 70 345 70 Q352 70 352 63Z"/><path class="star" style="animation-delay:1.9s" d="M40 324 Q40 330 46 330 Q40 330 40 336 Q40 330 34 330 Q40 330 40 324Z"/><path class="star" style="animation-delay:2.7s" d="M372 415 Q372 420 377 420 Q372 420 372 425 Q372 420 367 420 Q372 420 372 415Z"/>
 
-        <!-- traces -->
-        <path class="trace" d="M200 410 V330 L230 300 V220 L200 190 V130"/>
-        <path class="trace b1" d="M200 360 L160 320 V250 L130 220"/>
-        <path class="trace b2" d="M230 260 L270 220 V180"/>
-        <path class="trace b3" d="M200 160 L170 130"/>
+        <!-- comet -->
+        <line class="comet" x1="380" y1="200" x2="410" y2="185"/>
 
-        <!-- leaves (blade drawn along +x from the attach point) -->
-        <g transform="translate(200 130) rotate(-90)"><g class="leaf" style="animation-delay:2.2s"><path class="blade" d="M0 0 C8 -15 32 -17 46 0 C32 17 8 15 0 0Z"/><path class="rib" d="M2 0 L40 0"/></g></g>
-        <g transform="translate(130 220) rotate(-135)"><g class="leaf" style="animation-delay:2.5s"><path class="blade" d="M0 0 C8 -15 32 -17 46 0 C32 17 8 15 0 0Z"/><path class="rib" d="M2 0 L40 0"/></g></g>
-        <g transform="translate(160 285) rotate(180)"><g class="leaf" style="animation-delay:2.4s"><path class="blade" d="M0 0 C7 -12 26 -14 36 0 C26 14 7 12 0 0Z"/><path class="rib" d="M2 0 L31 0"/></g></g>
-        <g transform="translate(270 180) rotate(-45)"><g class="leaf" style="animation-delay:2.9s"><path class="blade" d="M0 0 C8 -15 32 -17 46 0 C32 17 8 15 0 0Z"/><path class="rib" d="M2 0 L40 0"/></g></g>
-        <g transform="translate(270 220) rotate(0)"><g class="leaf" style="animation-delay:2.7s"><path class="blade" d="M0 0 C7 -12 26 -14 36 0 C26 14 7 12 0 0Z"/><path class="rib" d="M2 0 L31 0"/></g></g>
-        <g transform="translate(170 130) rotate(-135)"><g class="leaf" style="animation-delay:3.1s"><path class="blade" d="M0 0 C7 -12 26 -14 36 0 C26 14 7 12 0 0Z"/><path class="rib" d="M2 0 L31 0"/></g></g>
+        <!-- moon orbit -->
+        <ellipse class="orbit-path" cx="250" cy="270" rx="150" ry="150"/>
 
-        <!-- vias at junctions -->
-        <circle class="via" style="animation-delay:0.8s" cx="200" cy="360" r="5.5"/>
-        <circle class="via" style="animation-delay:1.2s" cx="230" cy="260" r="5.5"/>
-        <circle class="via" style="animation-delay:1.6s" cx="200" cy="160" r="5.5"/>
-        <circle class="via" style="animation-delay:1.9s" cx="160" cy="320" r="5.5"/>
-        <circle class="via" style="animation-delay:2.0s" cx="270" cy="220" r="5.5"/>
-        <circle class="via" style="animation-delay:0.2s" cx="200" cy="410" r="5.5"/>
+        <!-- planet -->
+        <circle class="halo" cx="250" cy="270" r="110"/>
+        <g transform="rotate(-18 250 270)"><path class="ring-back" d="M110 270 A140 30 0 0 1 390 270"/></g>
+        <clipPath id="planetClip"><circle cx="250" cy="270" r="76"/></clipPath>
+        <circle class="planet" cx="250" cy="270" r="76"/>
+        <g clip-path="url(#planetClip)">
+          <path class="band" d="M160 250 Q250 232 340 250"/>
+          <path class="band" d="M160 292 Q250 276 340 292" style="stroke-width:4"/>
+          <circle class="shade" cx="300" cy="306" r="80"/>
+        </g>
+        <g transform="rotate(-18 250 270)"><path class="ring-front" d="M110 270 A140 30 0 0 0 390 270"/></g>
+
+        <!-- moon -->
+        <g class="moon-orbit"><circle class="moon" cx="250" cy="120" r="9"/></g>
       </svg>
     </div>
   </header>
@@ -418,7 +411,9 @@
       </div>
       <div class="about-grid">
         <div class="plot"><div class="plot-k">Based in</div><div class="plot-v">New York City</div></div>
-        <div class="plot"><div class="plot-k">Find me on</div><div class="plot-v"><a href="https://github.com/Nickbohm555" target="_blank" rel="noopener">github.com/Nickbohm555</a></div></div>
+        <div class="plot"><div class="plot-k">GitHub</div><div class="plot-v"><a href="https://github.com/Nickbohm555" target="_blank" rel="noopener">@Nickbohm555</a></div></div>
+        <div class="plot"><div class="plot-k">LinkedIn</div><div class="plot-v"><a href="https://www.linkedin.com/in/nbohm/" target="_blank" rel="noopener">in/nbohm</a></div></div>
+        <div class="plot"><div class="plot-k">X</div><div class="plot-v"><a href="https://x.com/NickBohm_account" target="_blank" rel="noopener">@NickBohm_account</a></div></div>
       </div>
     </div>
   </section>
