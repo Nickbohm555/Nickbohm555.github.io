@@ -76,7 +76,7 @@ a.inline:hover, article a:hover { color: #FFFFFF !important; text-decoration-col
 
 /* Portrait next to "Welcome!" */
 h1 .face {
-  display: inline-block; height: 0.58em; width: auto; margin-left: 0.04em;
+  display: inline-block; height: 0.4em; width: auto; margin-left: 0.06em;
   vertical-align: -0.02em; border-radius: 50%;
   -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
