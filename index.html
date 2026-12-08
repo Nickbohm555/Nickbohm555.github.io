@@ -228,6 +228,9 @@
     .post-title { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-size: 30px; font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; }
     .post-sum { grid-column: 1; color: var(--ink-muted); font-size: 16px; max-width: 600px; }
     .post-go { grid-column: 2; grid-row: 2 / 4; font-family: "Space Mono", monospace; font-size: 13px; align-self: center; }
+    .stack { display: grid; gap: 16px; }
+    a.inline { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+    a.inline:hover { color: var(--accent-text); }
     @media (max-width: 820px) { .post-link { grid-template-columns: 1fr; padding: 24px; } .post-go { grid-column: 1; grid-row: auto; } }
 
     footer { padding: 40px 0 56px; border-top: 1px solid var(--line); margin-top: 20px; }
@@ -255,6 +258,7 @@
     <a href="#" class="brand"><span class="seed"></span>nick bohm</a>
     <div class="nav-links">
       <a href="#experience" class="hide-sm">Experience</a>
+      <a href="#education" class="hide-sm">Education</a>
       <a href="#writing" class="hide-sm">Writing</a>
       <a href="#about" class="hide-sm">About</a>
       <a href="https://github.com/Nickbohm555" target="_blank" rel="noopener">GitHub</a>
@@ -268,9 +272,9 @@
         <div class="eyebrow"><span class="pulse"></span>New York City</div>
         <h1>
           <span class="line">Hi, I'm Nick.</span>
-          <span class="line"><em>Welcome</em> in.</span>
+          <span class="line"><em>Welcome!</em></span>
         </h1>
-        <p class="lede">I'm a software engineer at <strong>LangChain</strong>, building <strong>LangSmith Engine</strong>.</p>
+        <p class="lede">I'm a software engineer at <strong>LangChain</strong>, building <a class="inline" href="https://www.langchain.com/langsmith/engine" target="_blank" rel="noopener"><strong>LangSmith Engine</strong></a>.</p>
         <div class="ctas">
           <a class="btn btn-primary" href="#experience">View Experience</a>
           <a class="btn btn-ghost" href="https://github.com/Nickbohm555" target="_blank" rel="noopener">GitHub ↗</a>
@@ -326,19 +330,48 @@
         <span class="section-num">01</span>
         <h2>Experience</h2>
       </div>
-      <article class="exp-card">
-        <div class="exp-role">Engineer, LangSmith Engine</div>
-        <div class="exp-org">LangChain</div>
-        <div class="exp-when"><span class="pulse"></span>Present</div>
-        <p class="exp-desc">
-          Building LangSmith Engine, which reads production agent traces and
-          surfaces the issues worth fixing.
-        </p>
-        <div class="tags">
-          <span class="tag">langsmith</span>
-          <span class="tag">agents</span>
-          <span class="tag">evals</span>
-        </div>
+      <div class="stack">
+        <article class="exp-card">
+          <div class="exp-role">Engineer, LangSmith Engine</div>
+          <div class="exp-org">LangChain</div>
+          <div class="exp-when"><span class="pulse"></span>2026 — Present</div>
+          <p class="exp-desc">
+            Building <a class="inline" href="https://www.langchain.com/langsmith/engine" target="_blank" rel="noopener">LangSmith Engine</a>,
+            which reads production agent traces and surfaces the issues worth fixing.
+          </p>
+          <div class="tags">
+            <span class="tag">langsmith</span>
+            <span class="tag">agents</span>
+            <span class="tag">evals</span>
+          </div>
+        </article>
+        <article class="exp-card">
+          <div class="exp-role">AI Labs</div>
+          <div class="exp-org">PwC</div>
+          <div class="exp-when">2025 — 2026</div>
+          <p class="exp-desc">
+            Part of PwC's AI Labs group, building an enterprise risk platform for deep research:
+            <a class="inline" href="https://www.pwc.com/us/en/services/ai/risk-intelligence-deep-research.html" target="_blank" rel="noopener">Deep Research for Risk</a>.
+          </p>
+          <div class="tags">
+            <span class="tag">deep research</span>
+            <span class="tag">enterprise risk</span>
+            <span class="tag">agents</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="education" style="padding-top: 20px;">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-num">02</span>
+        <h2>Education</h2>
+      </div>
+      <article class="exp-card" style="grid-template-columns: 1fr;">
+        <div class="exp-role">Columbia University</div>
+        <div class="exp-org">Computer Science</div>
       </article>
     </div>
   </section>
@@ -346,22 +379,42 @@
   <section class="block" id="writing" style="padding-top: 20px;">
     <div class="wrap">
       <div class="section-head">
-        <span class="section-num">02</span>
-        <h2>Writing</h2>
+        <span class="section-num">03</span>
+        <h2>Writing &amp; Talks</h2>
       </div>
-      <a class="post-link" href="/blog/evals-for-long-term-memory/">
-        <span class="post-date">December 8, 2026</span>
-        <span class="post-title">Evals for Long-Term Memory</span>
-        <span class="post-sum">Long-term memory exists to get a persistent agent to its goal, and to get it there efficiently. How to check that it does both: behavioral evals first, downstream evals second.</span>
-        <span class="post-go">Read ↗</span>
-      </a>
+      <div class="stack">
+        <a class="post-link" href="/blog/evals-for-long-term-memory/">
+          <span class="post-date">Blog · December 8, 2026</span>
+          <span class="post-title">Evals for Long-Term Memory</span>
+          <span class="post-sum">Long-term memory exists to get a persistent agent to its goal, and to get it there efficiently. How to check that it does both: behavioral evals first, downstream evals second.</span>
+          <span class="post-go">Read ↗</span>
+        </a>
+        <a class="post-link" href="https://www.langchain.com/blog/unified-stack-for-evaluating-agents" target="_blank" rel="noopener">
+          <span class="post-date">LangChain Blog · June 30, 2026 · with Nick Hollon</span>
+          <span class="post-title">Harbor x LangChain: A Unified Stack for Evaluating Agents</span>
+          <span class="post-sum">Why long-running, stateful agents need a new eval runner, and how to wire Deep Agents, LangSmith Sandboxes and LangSmith Experiments into Harbor.</span>
+          <span class="post-go">Read ↗</span>
+        </a>
+        <a class="post-link" href="https://www.youtube.com/watch?v=Rh6KWngr8T4" target="_blank" rel="noopener">
+          <span class="post-date">Video · LangChain YouTube</span>
+          <span class="post-title">Harbor x LangChain: A Unified Stack for Evaluating Agents</span>
+          <span class="post-sum">Building a deep research agent, turning it into a verifiable eval with Harbor, and tracking the results in LangSmith.</span>
+          <span class="post-go">Watch ↗</span>
+        </a>
+        <a class="post-link" href="https://www.youtube.com/watch?v=Nw7teZn0MqU" target="_blank" rel="noopener">
+          <span class="post-date">Video · LangChain YouTube</span>
+          <span class="post-title">Building a Production Agent Eval Pipeline: Harbor + LangSmith + OpenAI SDK</span>
+          <span class="post-sum">Why local-only agent testing breaks down as tasks scale, and how Harbor sandboxes plus LangSmith let you run and score many tasks in parallel.</span>
+          <span class="post-go">Watch ↗</span>
+        </a>
+      </div>
     </div>
   </section>
 
   <section class="block" id="about" style="padding-top: 20px;">
     <div class="wrap">
       <div class="section-head">
-        <span class="section-num">03</span>
+        <span class="section-num">04</span>
         <h2>About</h2>
       </div>
       <div class="about-grid">
