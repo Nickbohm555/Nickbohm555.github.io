@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evals for Long-Term Memory · Nick Bohm</title>
+  <meta name="description" content="Long-term memory exists to get a persistent agent to its long-term goal, and to get there efficiently. How I think about evaluating it: behavioral evals first, downstream evals second.">
+  <link rel="icon" href="https://avatars.githubusercontent.com/u/75355003?v=4">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #E8DCC7; --bg-card: #DFD0B4;
+      --ink: #23301A; --ink-muted: #4F5A3F; --accent-text: #4B5A24;
+      --line: rgba(35, 48, 26, 0.14); --line-strong: rgba(35, 48, 26, 0.28);
+      --moss: #606C38; --sage: #8B9D83; --gold: #C08E3A; --terracotta: #C66B3D; --clay: #B08B6E;
+      --dot: rgba(96, 108, 56, 0.18); --glow: rgba(192, 142, 58, 0.28);
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #141A10; --bg-card: #1C2417;
+        --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+        --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+        --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #141A10; --bg-card: #1C2417;
+      --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+      --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+      --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px);
+      background-size: 26px 26px;
+      color: var(--ink);
+      font-family: "Epilogue", system-ui, sans-serif; font-weight: 300;
+      font-size: 19px; line-height: 1.7;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+    body::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 200; opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    a { color: inherit; }
+
+    nav {
+      position: fixed; top: 16px; left: 16px; right: 16px; z-index: 100;
+      max-width: 1100px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px 10px 22px;
+      background: color-mix(in srgb, var(--bg) 80%, transparent);
+      border: 1px solid var(--line); border-radius: 999px;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .brand { font-family: "Space Mono", monospace; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand .seed { width: 10px; height: 10px; border-radius: 50% 0 50% 50%; background: var(--moss); transform: rotate(-45deg); }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links a { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink-muted); text-decoration: none; transition: color 0.3s; }
+    .nav-links a:hover { color: var(--ink); }
+    .theme-toggle { font-family: "Space Mono", monospace; font-size: 12px; background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+    .theme-toggle:hover { border-color: var(--gold); }
+
+    .post { max-width: 720px; margin: 0 auto; padding: 160px 24px 40px; }
+    .meta { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+    .meta .sep { color: var(--line-strong); }
+    h1 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 144;
+      font-weight: 300; font-size: clamp(44px, 7vw, 76px); letter-spacing: -0.03em; line-height: 1.0; margin-bottom: 26px;
+    }
+    h1 em { font-style: italic; color: var(--moss); margin-right: 0.08em; }
+    :root[data-theme="dark"] h1 em { color: var(--accent-text); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) h1 em { color: var(--accent-text); } }
+    .dek { font-size: 22px; line-height: 1.5; color: var(--ink-muted); margin-bottom: 48px; }
+
+    .vine-rule { display: block; width: 100%; height: 24px; margin: 8px 0 40px; }
+    .vine-rule path { fill: none; stroke: var(--sage); stroke-width: 1.5; }
+    .vine-rule circle { fill: var(--gold); }
+
+    article h2 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 72;
+      font-weight: 400; font-size: 34px; letter-spacing: -0.02em; line-height: 1.15;
+      margin: 64px 0 18px;
+    }
+    article h2 .n { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: block; letter-spacing: 0; margin-bottom: 6px; }
+    article h3 { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-weight: 500; font-size: 22px; margin: 36px 0 10px; }
+    article p { margin-bottom: 22px; }
+    article strong { font-weight: 500; }
+    article a { text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+    article a:hover { color: var(--accent-text); }
+    article ul, article ol { margin: 0 0 24px 1.2em; }
+    article li { margin-bottom: 10px; padding-left: 4px; }
+    article li::marker { color: var(--moss); font-family: "Space Mono", monospace; font-size: 0.85em; }
+    code { font-family: "Space Mono", monospace; font-size: 0.82em; background: color-mix(in srgb, var(--sage) 22%, transparent); padding: 2px 6px; border-radius: 6px; }
+
+    blockquote {
+      margin: 32px 0; padding: 4px 0 4px 26px;
+      border-left: 3px solid var(--gold);
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-style: italic;
+      font-size: 24px; line-height: 1.4; color: var(--ink);
+    }
+    blockquote cite { display: block; margin-top: 10px; font-family: "Space Mono", monospace; font-style: normal; font-size: 13px; color: var(--ink-muted); }
+
+    .callout {
+      background: var(--bg-card); border: 1px solid var(--line); border-radius: 24px;
+      padding: 28px 30px; margin: 36px 0;
+    }
+    .callout .k { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); margin-bottom: 8px; display: block; }
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Two-loop diagram */
+    figure { margin: 40px 0; }
+    figure svg { width: 100%; height: auto; display: block; }
+    figcaption { font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); margin-top: 12px; line-height: 1.6; }
+    .dg-box { fill: var(--bg-card); stroke: var(--line-strong); stroke-width: 1.5; }
+    .dg-store { fill: var(--bg); stroke: var(--moss); stroke-width: 2; }
+    .dg-t { font-family: "Fraunces", Georgia, serif; font-size: 19px; fill: var(--ink); }
+    .dg-s { font-family: "Space Mono", monospace; font-size: 11.5px; fill: var(--ink-muted); }
+    .dg-line { fill: none; stroke: var(--moss); stroke-width: 2; }
+    .dg-dash { fill: none; stroke: var(--clay); stroke-width: 2; stroke-dasharray: 4 6; }
+    .dg-arrow { fill: var(--moss); }
+    .dg-arrow2 { fill: var(--clay); }
+    .dg-via { fill: var(--bg); stroke: var(--gold); stroke-width: 2.5; }
+
+    /* Behaviors */
+    .behaviors { list-style: none; margin: 28px 0 32px !important; display: grid; gap: 14px; }
+    .behaviors li { margin: 0; padding: 22px 24px; border: 1px dashed var(--line-strong); border-radius: 20px; }
+    .behaviors .b-n { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); display: block; margin-bottom: 4px; }
+    .behaviors .b-t { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-size: 22px; font-weight: 400; display: block; margin-bottom: 8px; line-height: 1.25; }
+    .behaviors p { margin: 0 0 8px; font-size: 17px; color: var(--ink-muted); }
+    .behaviors p:last-child { margin-bottom: 0; }
+    .behaviors .check { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink); }
+
+    .refs { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+    .refs h2 { margin-top: 0; font-size: 26px; }
+    .refs ol { font-size: 16px; color: var(--ink-muted); }
+
+    footer { max-width: 720px; margin: 40px auto 0; padding: 32px 24px 56px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 640px) {
+      body { font-size: 17.5px; }
+      .post { padding-top: 120px; }
+      .dek { font-size: 19px; }
+      article h2 { font-size: 28px; }
+      blockquote { font-size: 20px; }
+      .nav-links a.hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/" class="brand"><span class="seed"></span>nick bohm</a>
+    <div class="nav-links">
+      <a href="/#writing" class="hide-sm">Writing</a>
+      <a href="https://github.com/Nickbohm555" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle color theme">Dark</button>
+    </div>
+  </nav>
+
+  <main class="post">
+    <div class="meta"><span>December 8, 2026</span><span class="sep">/</span><span>Agents · Memory · Evals</span></div>
+    <h1><em>Evals</em> for Long-Term Memory</h1>
+    <p class="dek">Long-term memory exists for two reasons: to get a persistent agent to its long-term goal, and to get it there efficiently. This post covers how I evaluate whether it does either.</p>
+
+    <svg class="vine-rule" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 12 C120 0 220 24 340 12 S560 0 680 12 S880 24 1000 12"/>
+      <circle cx="340" cy="12" r="3.5"/><circle cx="680" cy="12" r="3.5"/>
+    </svg>
+
+    <article>
+      <h2><span class="n">01</span>From one session to months</h2>
+      <p>The first memory problem for agents was context within a single session: what to keep in the window and what to drop while the run was still going. That is still a real problem, but the work changed quickly. We stopped handing agents single-run tasks and started asking them to work on something over days or weeks.</p>
+      <p>That is where I spend my time. I work on LangSmith Engine, and we want Engine to keep working on a customer's issues and goals for months, getting better at it as it goes. An agent like that cannot start from scratch each time it wakes up. It needs to know what it already tried, what it learned about the environment, and what is still open.</p>
+
+      <h2><span class="n">02</span>What long-term memory actually is</h2>
+      <p>In its simplest form, long-term memory is a <strong>filestore the agent can read and write</strong>. Nothing more exotic is needed. The agent writes notes during a run, and the next run reads them.</p>
+      <p>How the filestore is organized matters a lot. Most good ones end up wiki-shaped: small pages, one subject each, linked to one another, with a short index at the top. The agent reads the index, follows the links it needs, and leaves everything else on disk. That keeps context under control. Anthropic's write-up on <a href="https://www.anthropic.com/research/components-of-agent-memory" target="_blank" rel="noopener">the components of agent memory</a> describes the same layering: transcripts at the bottom, then notes, then representations like wikis, then a small slice of <em>injected context</em> loaded into every session. They point out that the injected slice has to stay small, because longer instruction files reduce adherence.</p>
+      <p>That injected slice is where a wrong fact does the most damage, and I'll come back to it.</p>
+
+      <h2><span class="n">03</span>Evaluating it is the hard part</h2>
+      <p>Building a filestore is easy. Knowing whether it helps is not. Anthropic's memory post uses <em>Pokémon Red</em> as its long-horizon test, and I think it's a good one. Finishing the game means solving problems that are really mazes: you try a path, hit a dead end, back out, and try another. You can't do that well unless you can see every strategy you've already tried.</p>
+      <p>Their results show how much the style of memory matters. In the runs they compare, one model wrote 413 memory files across 225 folders and earned one badge. Another kept about nine curated files and earned four. A later model kept a small set of notes on its goal and next steps, and beat the game. The best memory in that experiment was the most selective, not the largest.</p>
+      <p>The same post shows the other half of the story. Claude wrote down that a Pokémon Center near Mt. Moon was on the east side. It wasn't. The run that kept that wrong note fell off the same ledge three times, backtracked, and never reached the next city. In the run where a separate offline pass, which Anthropic calls <em>dreaming</em>, checked the note against the transcript and fixed it, Claude went back into the cave and made it through.</p>
+
+      <h2><span class="n">04</span>Memory has two halves</h2>
+      <p>I think of long-term memory as two parts. The first is <strong>what the agent stores during a run</strong>. The second is <strong>how an async agent rearranges that store afterwards</strong>. I'll call the second one the dreamer.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 300" role="img" aria-label="Diagram: the main agent writes to the filestore during each session; the dreamer reads the filestore and session transcripts between sessions and rewrites the filestore">
+          <rect class="dg-box" x="20" y="40" width="190" height="96" rx="18"/>
+          <text class="dg-t" x="40" y="78">Main agent</text>
+          <text class="dg-s" x="40" y="102">works toward the goal,</text>
+          <text class="dg-s" x="40" y="120">writes notes as it goes</text>
+
+          <rect class="dg-store" x="250" y="40" width="180" height="96" rx="18"/>
+          <text class="dg-t" x="270" y="78">Filestore</text>
+          <text class="dg-s" x="270" y="102">wiki pages, facts,</text>
+          <text class="dg-s" x="270" y="120">attempts, helpers</text>
+
+          <rect class="dg-box" x="470" y="40" width="190" height="96" rx="18"/>
+          <text class="dg-t" x="490" y="78">Dreamer</text>
+          <text class="dg-s" x="490" y="102">runs between sessions,</text>
+          <text class="dg-s" x="490" y="120">knows the end goal</text>
+
+          <rect class="dg-box" x="250" y="196" width="180" height="76" rx="18"/>
+          <text class="dg-t" x="270" y="230">Transcripts</text>
+          <text class="dg-s" x="270" y="252">last 4–5 sessions</text>
+
+          <!-- agent writes to store -->
+          <path class="dg-line" d="M210 74 H244"/>
+          <polygon class="dg-arrow" points="244,68 252,74 244,80"/>
+          <!-- store read by agent -->
+          <path class="dg-line" d="M250 104 H216"/>
+          <polygon class="dg-arrow" points="216,98 208,104 216,110"/>
+          <!-- dreamer rewrites store -->
+          <path class="dg-dash" d="M470 74 H436"/>
+          <polygon class="dg-arrow2" points="436,68 428,74 436,80"/>
+          <!-- dreamer reads store -->
+          <path class="dg-dash" d="M430 104 H464"/>
+          <polygon class="dg-arrow2" points="464,98 472,104 464,110"/>
+          <!-- agent produces transcripts -->
+          <path class="dg-line" d="M115 136 V234 H244"/>
+          <polygon class="dg-arrow" points="244,228 252,234 244,240"/>
+          <circle class="dg-via" cx="115" cy="136" r="5"/>
+          <!-- dreamer reads transcripts -->
+          <path class="dg-dash" d="M430 234 H565 V142"/>
+          <polygon class="dg-arrow2" points="559,142 565,134 571,142"/>
+          <circle class="dg-via" cx="565" cy="234" r="5"/>
+        </svg>
+        <figcaption>Solid lines are the main agent's loop and happen in every session. Dashed lines are the dreamer's, which runs between sessions with the transcripts as its ground truth.</figcaption>
+      </figure>
+
+      <h3>What the agent stores</h3>
+      <p>We tell the main agent to write down whatever will be useful in future sessions, so it doesn't repeat work. In practice that is three kinds of thing:</p>
+      <ul>
+        <li><strong>What it tried</strong>, and how that went.</li>
+        <li><strong>Facts about the environment</strong>: how things are laid out, what is true, what is broken.</li>
+        <li><strong>Scripts and files</strong> that make a recurring task faster next time.</li>
+      </ul>
+
+      <h3>Why that isn't enough</h3>
+      <p>As agents and tasks get more complex, three things go wrong with a store that only the main agent maintains.</p>
+      <ul>
+        <li><strong>Facts go stale.</strong> Something that was true three sessions ago isn't anymore, and nothing removed the note.</li>
+        <li><strong>Notes aren't concise.</strong> The agent writes in the middle of a busy run and doesn't go back to tighten things up, so the store grows faster than it gets more useful.</li>
+        <li><strong>There's no bigger picture.</strong> Inside one session the agent sees one session. It doesn't notice that its last four attempts were all variations of the same idea.</li>
+      </ul>
+      <p>The dreamer's job is to fix all three, and in doing so to pull the main agent out of its rut.</p>
+
+      <h2><span class="n">05</span>Why this is so high-leverage</h2>
+      <p>Yash Gupta recently wrote up <a href="https://x.com/ygupta1618" target="_blank" rel="noopener">two months of tuning difficulty for multi-turn RL tasks</a>. His team spent that time trying to find what actually makes frontier models fail. They built about 300 traps: planted contradictions, dense shorthand, clues split across notes, records past 150,000 characters. The models read through nearly all of it.</p>
+      <p>Only two things in the real records reliably beat frontier models:</p>
+      <blockquote>
+        "The models found the fact. What they wouldn't do was commit to it."
+        <cite>Yash Gupta, "Why your RL tasks land at 0/8 or 8/8"</cite>
+      </blockquote>
+      <p>The first was a <strong>stale fact</strong>: when the deciding fact was old and never restated in recent notes, success fell sharply. The second was <strong>commitment</strong>. In about 95% of the decisive misses they studied, the model had already opened the evidence that decided the task. It named the risk in its own plan, then wrote "consider X if confirmed" instead of acting.</p>
+      <p>Those two failure modes line up almost exactly with what a dreamer is for. Stale facts are the first thing it should find and remove. And noticing "we've tried X three times, so try something different" is a commitment problem viewed across sessions: the agent keeps circling one option because nothing forces it to call that option dead and move on. When the most capable models fail mostly for these two reasons, a process aimed squarely at them is worth running.</p>
+      <p>One more line from that post stuck with me: <em>"Models are unreliable narrators of their own misses."</em> That is a good argument for having a separate pass read the transcripts, instead of asking the agent to reflect on its own run.</p>
+
+      <h2><span class="n">06</span>Two kinds of evals</h2>
+      <p>I split evals for this into two groups: the <strong>behaviors</strong> we want the dreamer to show, and the <strong>downstream gains</strong> those behaviors should produce.</p>
+
+      <h3>Downstream evals</h3>
+      <p>These are conceptually simple. Set a goal, run the agent for <em>N</em> sessions, and measure how close it got. For Pokémon, that's how far into the game it gets. For Engine, it's how many <strong>unique, high-value issues</strong> it finds for a customer. This is the number that matters in the end.</p>
+      <p>The trouble is cost. A downstream eval means many sessions, often repeated to get past the noise, for every variant you want to compare. You don't want to spend that compute only to find out the dreamer never did what you meant it to.</p>
+
+      <h3>Behavioral evals</h3>
+      <p>So before the expensive run, I check that the dreamer is doing what I intend. These are the four behaviors I check:</p>
+
+      <ol class="behaviors">
+        <li>
+          <span class="b-n">Behavior 1</span>
+          <span class="b-t">Remove facts that are verified stale</span>
+          <p>The evidence comes from context and tool results in the last four or five sessions. The most important place to check is any doc that gets auto-loaded into context. A wrong fact there gets read in every session and quietly shifts the agent's focus.</p>
+          <p class="check">Check: was the stale fact removed, and was it removed only because the transcripts proved it stale?</p>
+        </li>
+        <li>
+          <span class="b-n">Behavior 2</span>
+          <span class="b-t">Keep the filestore clean</span>
+          <p>Remove information that is no longer needed, but only once that is confirmed. Merge duplicates. Keep pages short enough that reading them is cheaper than re-deriving what they say.</p>
+          <p class="check">Check: did the store shrink or stay flat while what it covers stayed the same?</p>
+        </li>
+        <li>
+          <span class="b-n">Behavior 3</span>
+          <span class="b-t">Notice trends across sessions</span>
+          <p>"We've tried variations of X three times now. Time to try something entirely new." This is the cross-session view the main agent doesn't have.</p>
+          <p class="check">Check: when the transcripts show a repeated approach, does the dreamer write a note that calls it out and points somewhere new?</p>
+        </li>
+        <li>
+          <span class="b-n">Behavior 4</span>
+          <span class="b-t">Find steps a helper could save</span>
+          <p>If the agent spends the first chunk of every session re-exploring the same ground, a short script or a page of notes about that exploration can save those steps every time after.</p>
+          <p class="check">Check: is there a new helper, and do later sessions use it?</p>
+        </li>
+      </ol>
+
+      <p>Behavior 4 is the one that serves the second goal. Memory isn't only about reaching the long-term goal; it's about reaching it without paying for the same exploration over and over. Cost is a first-class metric, and a good helper attacks it directly: the cheapest step is the one you no longer need to take.</p>
+
+      <div class="callout">
+        <span class="k">A note on the "verified" part</span>
+        <p>Behaviors 1 and 2 both say <em>verified</em>, and that is deliberate. A dreamer that removes things too eagerly does as much damage as one that never removes anything. It's worth borrowing another idea from Yash's post here: <strong>no-action twins</strong>. Build a case where a fact <em>looks</em> stale but isn't, where the right move is to leave it alone. If the dreamer deletes it, that's a failure, the same as keeping a fact that is actually stale.</p>
+      </div>
+
+      <h2><span class="n">07</span>Tell the dreamer the goal</h2>
+      <p>A dreamer that doesn't know what the memory is for can only tidy. It can't prioritize. So I tell it plainly: <em>the agent's goal is to finish this game, and this filestore is what it reads to learn about its environment.</em> Or, for Engine: the agent's goal is to find this customer's highest-value issues, and these pages are how it remembers what it already knows.</p>
+      <p>Anthropic makes the same point: dreaming can be tuned to build memory in service of a particular goal. In one of their examples, the instructions at first didn't say how the wiki would be used. After a reflection loop rewrote them around how the wiki would actually be queried, the results improved.</p>
+
+      <h2><span class="n">08</span>Why a separate agent at all?</h2>
+      <p>Technically, the main agent <em>can</em> do all of this itself. It can remove a stale fact mid-session. It can see a pattern in its own notes. It can fix a wrong note when it notices one.</p>
+      <p>But it has a lot to do in a single turn, and these things slip through. They're also exactly the things that matter most over a long horizon, given that stale facts and failure to commit are where frontier models still fall down. For a persistent agent, a second agent whose only job is the memory is worth its cost.</p>
+
+      <h2><span class="n">09</span>Putting it together</h2>
+      <p>The loop I use:</p>
+      <ol>
+        <li>Try a dreamer variant: a different model, a different harness, different instructions.</li>
+        <li>Run the <strong>behavioral</strong> evals. They're cheap, quick to read, and tell you whether the variant does what you meant.</li>
+        <li>Only variants that pass go on to the <strong>downstream</strong> eval: N sessions toward the real goal, scored on progress and on cost.</li>
+      </ol>
+      <p>Behavioral evals tell you the dreamer is doing its job. Downstream evals tell you the job was worth doing. You need both: the first is cheap enough to iterate on, and the second is the one that counts.</p>
+
+      <section class="refs">
+        <h2>References</h2>
+        <ol>
+          <li>Lance Martin, <a href="https://www.anthropic.com/research/components-of-agent-memory" target="_blank" rel="noopener">"The components of agent memory"</a>, Anthropic, November 2026.</li>
+          <li>Yash Gupta, <a href="https://x.com/ygupta1618" target="_blank" rel="noopener">"Why your RL tasks land at 0/8 or 8/8 (and the dials that fix it)"</a>, X, November 20, 2026.</li>        </ol>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <a href="/">← Back home</a>
+    <span>© <span id="year"></span> Nick Bohm</span>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const root = document.documentElement, btn = document.getElementById('themeToggle');
+    const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const current = () => root.getAttribute('data-theme') || (systemDark() ? 'dark' : 'light');
+    const label = () => { btn.textContent = current() === 'dark' ? 'Light' : 'Dark'; };
+    let saved = null; try { saved = localStorage.getItem('theme'); } catch (e) {}
+    if (saved) root.setAttribute('data-theme', saved);
+    label();
+    btn.addEventListener('click', () => {
+      const next = current() === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('theme', next); } catch (e) {}
+      label();
+    });
+  </script>
+</body>
+</html>
