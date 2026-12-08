@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,7 +16,7 @@
       --line: rgba(35, 48, 26, 0.14); --line-strong: rgba(35, 48, 26, 0.28);
       --moss: #606C38; --sage: #8B9D83; --gold: #C08E3A; --terracotta: #C66B3D; --clay: #B08B6E;
       --dot: rgba(96, 108, 56, 0.18); --glow: rgba(192, 142, 58, 0.28);
-      color-scheme: light;
+      color-scheme: dark;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
@@ -162,7 +162,6 @@
     <div class="nav-links">
       <a href="/#writing" class="hide-sm">Writing</a>
       <a href="https://github.com/Nickbohm555" target="_blank" rel="noopener">GitHub</a>
-      <button class="theme-toggle" id="themeToggle" aria-label="Toggle color theme">Dark</button>
     </div>
   </nav>
 
@@ -344,19 +343,6 @@
 
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
-    const root = document.documentElement, btn = document.getElementById('themeToggle');
-    const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const current = () => root.getAttribute('data-theme') || (systemDark() ? 'dark' : 'light');
-    const label = () => { btn.textContent = current() === 'dark' ? 'Light' : 'Dark'; };
-    let saved = null; try { saved = localStorage.getItem('theme'); } catch (e) {}
-    if (saved) root.setAttribute('data-theme', saved);
-    label();
-    btn.addEventListener('click', () => {
-      const next = current() === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', next);
-      try { localStorage.setItem('theme', next); } catch (e) {}
-      label();
-    });
   </script>
 </body>
 </html>

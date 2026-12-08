@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,7 +28,7 @@
       --glow: rgba(192, 142, 58, 0.28);
       --btn-bg: #23301A;
       --btn-text: #E8DCC7;
-      color-scheme: light;
+      color-scheme: dark;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
@@ -262,7 +262,6 @@
       <a href="#writing" class="hide-sm">Writing</a>
       <a href="#about" class="hide-sm">About</a>
       <a href="https://github.com/Nickbohm555" target="_blank" rel="noopener">GitHub</a>
-      <button class="theme-toggle" id="themeToggle" aria-label="Toggle color theme">Dark</button>
     </div>
   </nav>
 
@@ -433,21 +432,6 @@
 
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
-    const root = document.documentElement;
-    const btn = document.getElementById('themeToggle');
-    const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
-    function current() { return root.getAttribute('data-theme') || (systemDark() ? 'dark' : 'light'); }
-    function label() { btn.textContent = current() === 'dark' ? 'Light' : 'Dark'; }
-    let saved = null;
-    try { saved = localStorage.getItem('theme'); } catch (e) {}
-    if (saved) root.setAttribute('data-theme', saved);
-    label();
-    btn.addEventListener('click', () => {
-      const next = current() === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', next);
-      try { localStorage.setItem('theme', next); } catch (e) {}
-      label();
-    });
   </script>
 </body>
 </html>
