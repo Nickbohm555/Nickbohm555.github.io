@@ -229,10 +229,10 @@
       <p>With tasks in hand, run them and expect every capability to pass at <strong>pass@k with k = 2</strong>, meaning at least one of two runs gets it right.</p>
       <div class="callout">
         <span class="k">Why k = 2</span>
-        <p>If the agent catches a given issue 90% of the time, the chance it misses on both of two runs is 0.1 × 0.1 = 1%. Two runs turn a 90% capability into a 99% one. When a capability fails twice in a row, something has probably changed.</p>
+        <p>If the agent catches a given issue 95–99% of the time, the chance it misses on both of two runs is between 0.05 × 0.05 = 0.25% and 0.01 × 0.01 = 0.01%. Two runs make a reliable capability practically certain to pass. When one fails twice in a row, something has probably changed.</p>
       </div>
       <p>The last thing you want is a shaky regression suite. If tasks flake, every red result turns into a debate: is the suite the problem, or is my new harness? So make the tasks <em>easy</em>, things the current agent should reliably get right. Then a failure carries real information, and you can say with confidence that you've regressed.</p>
-      <p>Easy matters more as the suite grows, because flakiness adds up. A 1% false alarm per capability is fine for one capability, but across dozens of capabilities you'd see a spurious failure on a good fraction of runs. Each task should be close to a sure thing on the current agent.</p>
+      <p>Easy matters more as the suite grows, because flakiness adds up. A tiny false-alarm rate is fine for one capability, but across dozens of capabilities the odds of a spurious failure somewhere in the run start to add up. Each task should be close to a sure thing on the current agent.</p>
 
       <h2><span class="n">08</span>Step 5: Keep the baselines</h2>
       <p>Store the results from every baseline run. When a capability regresses, I have my agent pull up the baseline trajectory that passed and compare it with the one that failed. The difference between the two is usually the shortest path to the bug, and the agent can often patch it from there.</p>
