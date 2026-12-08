@@ -8,7 +8,7 @@
   <link rel="icon" href="https://avatars.githubusercontent.com/u/75355003?v=4">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #E8DCC7; --bg-card: #DFD0B4;
@@ -40,7 +40,7 @@
       background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px);
       background-size: 26px 26px;
       color: var(--ink);
-      font-family: "Geist", system-ui, sans-serif; font-weight: 300;
+      font-family: "Epilogue", system-ui, sans-serif; font-weight: 300;
       font-size: 19px; line-height: 1.7;
       -webkit-font-smoothing: antialiased; overflow-x: hidden;
       transition: background-color 0.4s ease, color 0.4s ease;
@@ -60,19 +60,19 @@
       border: 1px solid var(--line); border-radius: 999px;
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     }
-    .brand { font-family: "Geist Mono", ui-monospace, monospace; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; text-decoration: none; }
-    .brand .seed { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 25%, transparent); }
+    .brand { font-family: "Space Mono", monospace; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand .seed { width: 10px; height: 10px; border-radius: 50% 0 50% 50%; background: var(--moss); transform: rotate(-45deg); }
     .nav-links { display: flex; align-items: center; gap: 22px; }
-    .nav-links a { font-family: "Geist Mono", ui-monospace, monospace; font-size: 13px; color: var(--ink-muted); text-decoration: none; transition: color 0.3s; }
+    .nav-links a { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink-muted); text-decoration: none; transition: color 0.3s; }
     .nav-links a:hover { color: var(--ink); }
-    .theme-toggle { font-family: "Geist Mono", ui-monospace, monospace; font-size: 12px; background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+    .theme-toggle { font-family: "Space Mono", monospace; font-size: 12px; background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
     .theme-toggle:hover { border-color: var(--gold); }
 
     .post { max-width: 720px; margin: 0 auto; padding: 160px 24px 40px; }
-    .meta { font-family: "Geist Mono", ui-monospace, monospace; font-size: 13px; color: var(--accent-text); display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+    .meta { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
     .meta .sep { color: var(--line-strong); }
     h1 {
-      font-family: "Geist", system-ui, sans-serif; font-variation-settings: "SOFT" 100, "opsz" 144;
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 144;
       font-weight: 300; font-size: clamp(44px, 7vw, 76px); letter-spacing: -0.03em; line-height: 1.0; margin-bottom: 26px;
     }
     h1 em { font-style: italic; color: var(--moss); margin-right: 0.08em; }
@@ -85,44 +85,44 @@
     .vine-rule circle { fill: var(--gold); }
 
     article h2 {
-      font-family: "Geist", system-ui, sans-serif; font-variation-settings: "SOFT" 100, "opsz" 72;
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 72;
       font-weight: 400; font-size: 34px; letter-spacing: -0.02em; line-height: 1.15;
       margin: 64px 0 18px;
     }
-    article h2 .n { font-family: "Geist Mono", ui-monospace, monospace; font-size: 13px; color: var(--accent-text); display: block; letter-spacing: 0; margin-bottom: 6px; }
-    article h3 { font-family: "Geist", system-ui, sans-serif; font-variation-settings: "SOFT" 100; font-weight: 500; font-size: 22px; margin: 36px 0 10px; }
+    article h2 .n { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: block; letter-spacing: 0; margin-bottom: 6px; }
+    article h3 { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-weight: 500; font-size: 22px; margin: 36px 0 10px; }
     article p { margin-bottom: 22px; }
     article strong { font-weight: 500; }
     article a { text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
     article a:hover { color: var(--accent-text); }
     article ul, article ol { margin: 0 0 24px 1.2em; }
     article li { margin-bottom: 10px; padding-left: 4px; }
-    article li::marker { color: var(--moss); font-family: "Geist Mono", ui-monospace, monospace; font-size: 0.85em; }
-    code { font-family: "Geist Mono", ui-monospace, monospace; font-size: 0.82em; background: color-mix(in srgb, var(--sage) 22%, transparent); padding: 2px 6px; border-radius: 6px; }
+    article li::marker { color: var(--moss); font-family: "Space Mono", monospace; font-size: 0.85em; }
+    code { font-family: "Space Mono", monospace; font-size: 0.82em; background: color-mix(in srgb, var(--sage) 22%, transparent); padding: 2px 6px; border-radius: 6px; }
 
     blockquote {
       margin: 32px 0; padding: 4px 0 4px 26px;
       border-left: 3px solid var(--gold);
-      font-family: "Geist", system-ui, sans-serif; font-variation-settings: "SOFT" 100; font-style: italic;
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-style: italic;
       font-size: 24px; line-height: 1.4; color: var(--ink);
     }
-    blockquote cite { display: block; margin-top: 10px; font-family: "Geist Mono", ui-monospace, monospace; font-style: normal; font-size: 13px; color: var(--ink-muted); }
+    blockquote cite { display: block; margin-top: 10px; font-family: "Space Mono", monospace; font-style: normal; font-size: 13px; color: var(--ink-muted); }
 
     .callout {
       background: var(--bg-card); border: 1px solid var(--line); border-radius: 24px;
       padding: 28px 30px; margin: 36px 0;
     }
-    .callout .k { font-family: "Geist Mono", ui-monospace, monospace; font-size: 12px; color: var(--accent-text); margin-bottom: 8px; display: block; }
+    .callout .k { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); margin-bottom: 8px; display: block; }
     .callout p:last-child { margin-bottom: 0; }
 
     /* Two-loop diagram */
     figure { margin: 40px 0; }
     figure svg { width: 100%; height: auto; display: block; }
-    figcaption { font-family: "Geist Mono", ui-monospace, monospace; font-size: 12px; color: var(--ink-muted); margin-top: 12px; line-height: 1.6; }
+    figcaption { font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); margin-top: 12px; line-height: 1.6; }
     .dg-box { fill: var(--bg-card); stroke: var(--line-strong); stroke-width: 1.5; }
     .dg-store { fill: var(--bg); stroke: var(--moss); stroke-width: 2; }
-    .dg-t { font-family: "Geist", system-ui, sans-serif; font-size: 19px; fill: var(--ink); }
-    .dg-s { font-family: "Geist Mono", ui-monospace, monospace; font-size: 11.5px; fill: var(--ink-muted); }
+    .dg-t { font-family: "Fraunces", Georgia, serif; font-size: 19px; fill: var(--ink); }
+    .dg-s { font-family: "Space Mono", monospace; font-size: 11.5px; fill: var(--ink-muted); }
     .dg-line { fill: none; stroke: var(--moss); stroke-width: 2; }
     .dg-dash { fill: none; stroke: var(--clay); stroke-width: 2; stroke-dasharray: 4 6; }
     .dg-arrow { fill: var(--moss); }
@@ -132,17 +132,17 @@
     /* Behaviors */
     .behaviors { list-style: none; margin: 28px 0 32px !important; display: grid; gap: 14px; }
     .behaviors li { margin: 0; padding: 22px 24px; border: 1px dashed var(--line-strong); border-radius: 20px; }
-    .behaviors .b-n { font-family: "Geist Mono", ui-monospace, monospace; font-size: 12px; color: var(--accent-text); display: block; margin-bottom: 4px; }
-    .behaviors .b-t { font-family: "Geist", system-ui, sans-serif; font-variation-settings: "SOFT" 100; font-size: 22px; font-weight: 400; display: block; margin-bottom: 8px; line-height: 1.25; }
+    .behaviors .b-n { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); display: block; margin-bottom: 4px; }
+    .behaviors .b-t { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-size: 22px; font-weight: 400; display: block; margin-bottom: 8px; line-height: 1.25; }
     .behaviors p { margin: 0 0 8px; font-size: 17px; color: var(--ink-muted); }
     .behaviors p:last-child { margin-bottom: 0; }
-    .behaviors .check { font-family: "Geist Mono", ui-monospace, monospace; font-size: 13px; color: var(--ink); }
+    .behaviors .check { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink); }
 
     .refs { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
     .refs h2 { margin-top: 0; font-size: 26px; }
     .refs ol { font-size: 16px; color: var(--ink-muted); }
 
-    footer { max-width: 720px; margin: 40px auto 0; padding: 32px 24px 56px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-family: "Geist Mono", ui-monospace, monospace; font-size: 12px; color: var(--ink-muted); }
+    footer { max-width: 720px; margin: 40px auto 0; padding: 32px 24px 56px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); }
     footer a { text-decoration: none; }
     footer a:hover { color: var(--ink); }
 
@@ -155,10 +155,8 @@
       .nav-links a.hide-sm { display: none; }
     }
   </style>
-  <link rel="stylesheet" href="../../assets/mono.css?v=6">
 </head>
 <body>
-  <canvas id="stars" class="dim" aria-hidden="true"></canvas>
   <nav>
     <a href="/" class="brand"><span class="seed"></span>nick bohm</a>
     <div class="nav-links">
@@ -346,6 +344,5 @@
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
   </script>
-  <script src="../../assets/stars.js"></script>
 </body>
 </html>
