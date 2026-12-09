@@ -418,6 +418,7 @@
         <button class="chip" data-filter="performance"><i style="--c: #9DB86A"></i>Performance <b></b></button>
         <button class="chip" data-filter="data"><i style="--c: #D9A94F"></i>Data <b></b></button>
         <button class="chip" data-filter="harness"><i style="--c: #C9A27E"></i>Harness <b></b></button>
+        <button class="chip" data-filter="failures"><i style="--c: #D98A6A"></i>Failures <b></b></button>
         <button class="chip" data-filter="memory"><i style="--c: var(--sage)"></i>Memory <b></b></button>
         <button class="chip" data-filter="harbor"><i style="--c: var(--clay)"></i>Harbor <b></b></button>
         <button class="chip" data-filter="talks"><i style="--c: var(--terracotta)"></i>Talks <b></b></button>
@@ -427,6 +428,12 @@
         <g id="sprouts"></g>
       </svg>
       <div class="stack" id="posts">
+        <a class="post-link" href="/blog/why-agents-still-fail/" data-topics="failures harness">
+          <span class="post-date">Blog · December 8, 2026</span>
+          <span class="post-title">Why Do Agents Still Fail?</span>
+          <span class="post-sum">Models are good, but agents still fail. The failures that remain, by category: error handling, plumbing, tools, capability gaps, answer quality, safety and cost.</span>
+          <span class="post-go">Read ↗</span>
+        </a>
         <a class="post-link" href="/blog/verifiers/" data-topics="evals">
           <span class="post-date">Blog · December 8, 2026</span>
           <span class="post-title">Verifiers Must Be Verified</span>
@@ -516,7 +523,7 @@
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
     (function () {
-      const colors = { evals: 'var(--moss)', cost: 'var(--gold)', performance: '#9DB86A', data: '#D9A94F', harness: '#C9A27E', memory: 'var(--sage)', harbor: 'var(--clay)', talks: 'var(--terracotta)' };
+      const colors = { evals: 'var(--moss)', cost: 'var(--gold)', performance: '#9DB86A', data: '#D9A94F', harness: '#C9A27E', failures: '#D98A6A', memory: 'var(--sage)', harbor: 'var(--clay)', talks: 'var(--terracotta)' };
       const posts = [...document.querySelectorAll('#posts .post-link')];
       const chips = [...document.querySelectorAll('.sorter .chip')];
       const g = document.getElementById('sprouts');

@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why Agents Still Fail · Nick Bohm</title>
+  <meta name="description" content="If models are so good, why do agents still fail? The failures that remain, by category, where they come from, and why they are engineering problems more than model problems.">
+  <link rel="icon" href="https://avatars.githubusercontent.com/u/75355003?v=4">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #E8DCC7; --bg-card: #DFD0B4;
+      --ink: #23301A; --ink-muted: #4F5A3F; --accent-text: #4B5A24;
+      --line: rgba(35, 48, 26, 0.14); --line-strong: rgba(35, 48, 26, 0.28);
+      --moss: #606C38; --sage: #8B9D83; --gold: #C08E3A; --terracotta: #C66B3D; --clay: #B08B6E;
+      --dot: rgba(96, 108, 56, 0.18); --glow: rgba(192, 142, 58, 0.28);
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #141A10; --bg-card: #1C2417;
+        --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+        --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+        --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #141A10; --bg-card: #1C2417;
+      --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+      --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+      --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px);
+      background-size: 26px 26px;
+      color: var(--ink);
+      font-family: "Epilogue", system-ui, sans-serif; font-weight: 300;
+      font-size: 19px; line-height: 1.7;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+    body::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 200; opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    a { color: inherit; }
+
+    nav {
+      position: fixed; top: 16px; left: 16px; right: 16px; z-index: 100;
+      max-width: 1100px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px 10px 22px;
+      background: color-mix(in srgb, var(--bg) 80%, transparent);
+      border: 1px solid var(--line); border-radius: 999px;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .brand { font-family: "Space Mono", monospace; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand .seed { width: 10px; height: 10px; border-radius: 50% 0 50% 50%; background: var(--moss); transform: rotate(-45deg); }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links a { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink-muted); text-decoration: none; transition: color 0.3s; }
+    .nav-links a:hover { color: var(--ink); }
+    .theme-toggle { font-family: "Space Mono", monospace; font-size: 12px; background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+    .theme-toggle:hover { border-color: var(--gold); }
+
+    .post { max-width: 720px; margin: 0 auto; padding: 160px 24px 40px; }
+    .meta { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+    .meta .sep { color: var(--line-strong); }
+    h1 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 144;
+      font-weight: 300; font-size: clamp(44px, 7vw, 76px); letter-spacing: -0.03em; line-height: 1.0; margin-bottom: 26px;
+    }
+    h1 em { font-style: italic; color: var(--moss); margin-right: 0.08em; }
+    :root[data-theme="dark"] h1 em { color: var(--accent-text); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) h1 em { color: var(--accent-text); } }
+    .dek { font-size: 22px; line-height: 1.5; color: var(--ink-muted); margin-bottom: 48px; }
+
+    .vine-rule { display: block; width: 100%; height: 24px; margin: 8px 0 40px; }
+    .vine-rule path { fill: none; stroke: var(--sage); stroke-width: 1.5; }
+    .vine-rule circle { fill: var(--gold); }
+
+    article h2 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 72;
+      font-weight: 400; font-size: 34px; letter-spacing: -0.02em; line-height: 1.15;
+      margin: 64px 0 18px;
+    }
+    article h2 .n { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: block; letter-spacing: 0; margin-bottom: 6px; }
+    article h3 { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-weight: 500; font-size: 22px; margin: 36px 0 10px; }
+    article p { margin-bottom: 22px; }
+    article strong { font-weight: 500; }
+    article a { text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+    article a:hover { color: var(--accent-text); }
+    article ul, article ol { margin: 0 0 24px 1.2em; }
+    article li { margin-bottom: 10px; padding-left: 4px; }
+    article li::marker { color: var(--moss); font-family: "Space Mono", monospace; font-size: 0.85em; }
+    code { font-family: "Space Mono", monospace; font-size: 0.82em; background: color-mix(in srgb, var(--sage) 22%, transparent); padding: 2px 6px; border-radius: 6px; }
+
+    blockquote {
+      margin: 32px 0; padding: 4px 0 4px 26px;
+      border-left: 3px solid var(--gold);
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-style: italic;
+      font-size: 24px; line-height: 1.4; color: var(--ink);
+    }
+    blockquote cite { display: block; margin-top: 10px; font-family: "Space Mono", monospace; font-style: normal; font-size: 13px; color: var(--ink-muted); }
+
+    .callout {
+      background: var(--bg-card); border: 1px solid var(--line); border-radius: 24px;
+      padding: 28px 30px; margin: 36px 0;
+    }
+    .callout .k { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); margin-bottom: 8px; display: block; }
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Two-loop diagram */
+    figure { margin: 40px 0; }
+    figure svg { width: 100%; height: auto; display: block; }
+    figcaption { font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); margin-top: 12px; line-height: 1.6; }
+    .dg-box { fill: var(--bg-card); stroke: var(--line-strong); stroke-width: 1.5; }
+    .dg-store { fill: var(--bg); stroke: var(--moss); stroke-width: 2; }
+    .dg-t { font-family: "Fraunces", Georgia, serif; font-size: 19px; fill: var(--ink); }
+    .dg-s { font-family: "Space Mono", monospace; font-size: 11.5px; fill: var(--ink-muted); }
+    .dg-line { fill: none; stroke: var(--moss); stroke-width: 2; }
+    .dg-dash { fill: none; stroke: var(--clay); stroke-width: 2; stroke-dasharray: 4 6; }
+    .dg-arrow { fill: var(--moss); }
+    .dg-arrow2 { fill: var(--clay); }
+    .dg-via { fill: var(--bg); stroke: var(--gold); stroke-width: 2.5; }
+
+    /* Capabilities */
+    .capabilities { list-style: none; margin: 28px 0 32px !important; display: grid; gap: 14px; }
+    .capabilities li { margin: 0; padding: 22px 24px; border: 1px dashed var(--line-strong); border-radius: 20px; }
+    .capabilities .b-n { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); display: block; margin-bottom: 4px; }
+    .capabilities .b-t { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-size: 22px; font-weight: 400; display: block; margin-bottom: 8px; line-height: 1.25; }
+    .capabilities p { margin: 0 0 8px; font-size: 17px; color: var(--ink-muted); }
+    .capabilities p:last-child { margin-bottom: 0; }
+    .capabilities .check { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink); }
+
+    .refs { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+    .refs h2 { margin-top: 0; font-size: 26px; }
+    .refs ol { font-size: 16px; color: var(--ink-muted); }
+
+    footer { max-width: 720px; margin: 40px auto 0; padding: 32px 24px 56px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 640px) {
+      body { font-size: 17.5px; }
+      .post { padding-top: 120px; }
+      .dek { font-size: 19px; }
+      article h2 { font-size: 28px; }
+      blockquote { font-size: 20px; }
+      .nav-links a.hide-sm { display: none; }
+    }
+    /* Pareto + cache diagrams */
+    .ax { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+    .ax-label { fill: var(--ink); }
+    .frontier { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw 2.4s ease forwards 0.3s; }
+    .frontier-label { fill: var(--accent-text); }
+    .pt-on circle { fill: var(--gold); }
+    .pt-off circle { fill: var(--bg-card); stroke: var(--sage); stroke-width: 1.5; }
+    .pt-you { fill: var(--terracotta); }
+    .seg-hit { fill: var(--moss); }
+    .seg-txt { fill: #F1E9DA; }
+    .seg-new { fill: none; stroke: var(--clay); stroke-width: 1.8; stroke-dasharray: 5 5; }
+    .ring-outer { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 5 6; }
+    .ring-mid { fill: color-mix(in srgb, var(--sage) 10%, transparent); stroke: var(--sage); stroke-width: 1.5; }
+    .ring-core { fill: var(--bg-card); stroke: var(--gold); stroke-width: 2; }
+    .fail-l { fill: var(--terracotta); }
+    .capabilities .check { display: block; margin-top: 4px; line-height: 1.6; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/" class="brand"><span class="seed"></span>nick bohm</a>
+    <div class="nav-links">
+      <a href="/#writing" class="hide-sm">Writing</a>
+      <a href="https://github.com/Nickbohm555" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </nav>
+
+  <main class="post">
+    <div class="meta"><span>December 8, 2026</span><span class="sep">/</span><span>Agents · Failures</span></div>
+    <h1>Why Do Agents <em>Still</em> Fail?</h1>
+    <p class="dek">Models are good. Agents still fail. Most of what's left comes from the harness and the plumbing around the model, and that makes it an engineering problem.</p>
+
+    <svg class="vine-rule" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 12 C120 0 220 24 340 12 S560 0 680 12 S880 24 1000 12"/>
+      <circle cx="340" cy="12" r="3.5"/><circle cx="680" cy="12" r="3.5"/>
+    </svg>
+
+
+    <article>
+      <h2><span class="n">01</span>Good models, failing agents</h2>
+      <p>Models are remarkably good now. So why do agents still fail?</p>
+      <p>Because most of the failures that are still alive and well don't come from the model. They come from the harness and the system around it: what the agent sees in its context, the tools it's given, the code that routes its state and events. A smarter model can't fix a problem it has no way of seeing.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 300" role="img" aria-label="The model sits at the center, surrounded by the harness and the application around it. Most remaining failures live in those outer layers: errors, plumbing, tools, capabilities, safety and cost.">
+          <circle class="ring-outer" cx="340" cy="150" r="135"/>
+          <circle class="ring-mid" cx="340" cy="150" r="92"/>
+          <circle class="ring-core" cx="340" cy="150" r="46"/>
+          <text class="dg-t" x="340" y="156" text-anchor="middle">model</text>
+          <text class="dg-s" x="340" y="80" text-anchor="middle">harness</text>
+          <text class="dg-s" x="340" y="34" text-anchor="middle">application + plumbing</text>
+          <text class="dg-s fail-l" x="120" y="60" text-anchor="end">error handling</text>
+          <text class="dg-s fail-l" x="120" y="120" text-anchor="end">state + routing</text>
+          <text class="dg-s fail-l" x="120" y="180" text-anchor="end">tool use</text>
+          <text class="dg-s fail-l" x="120" y="240" text-anchor="end">capability gaps</text>
+          <text class="dg-s fail-l" x="560" y="90">answer quality</text>
+          <text class="dg-s fail-l" x="560" y="150">safety</text>
+          <text class="dg-s fail-l" x="560" y="210">cost</text>
+          <path class="dg-dash" d="M126 56 L230 88 M126 116 L210 132 M126 176 L250 168 M126 236 L222 214 M556 86 L392 120 M556 146 L475 150 M556 206 L455 196"/>
+        </svg>
+        <figcaption>The model is the smallest circle. Most of the failures below live in the rings around it.</figcaption>
+      </figure>
+
+      <p>Let's go through them by category: what each failure looks like, where it comes from, and how it gets resolved.</p>
+
+      <h2><span class="n">02</span>Error handling</h2>
+      <p>Error handling is super important, and it's the clearest example of the whole argument. Agents only know what they see in their context. If the errors they get back don't carry a useful signal, no model, however smart, can figure out what went wrong.</p>
+      <ul class="capabilities">
+        <li>
+          <span class="b-t">What it looks like</span>
+          <p>Failures reported as success. Error messages that hide the cause. A tool that returns an empty result instead of saying the call failed. The agent carries on confidently with bad information.</p>
+          <span class="check">Fix: make failures loud and specific. Return the real error, the real cause and, where you can, what to try next.</span>
+        </li>
+      </ul>
+
+      <h2><span class="n">03</span>Application layer and plumbing</h2>
+      <p>A lot of failures happen in the application layer, not in the agent's reasoning at all. These are about the code and plumbing around the agent.</p>
+      <ul class="capabilities">
+        <li>
+          <span class="b-t">What it looks like</span>
+          <p>Runs missing their state, so the agent starts over or loses what it did. Events misrouted to the wrong thread, so an agent answers a question that wasn't meant for it. Retries that duplicate work.</p>
+          <span class="check">Fix: treat it like any other distributed-systems bug: trace it, find where the state or event went astray, and fix the plumbing.</span>
+        </li>
+      </ul>
+
+      <h2><span class="n">04</span>Tool use</h2>
+      <p>Even smart agents need accurate tool descriptions to know when to use a tool. And they can only work with what the tool hands back.</p>
+      <ul class="capabilities">
+        <li>
+          <span class="b-t">What it looks like</span>
+          <p>A tool that's never called because its description doesn't match what it does. The wrong tool picked for the job. Tool outputs that are cut off or partial, with nothing telling the agent there was more. No smart agent can reason about data it never received.</p>
+          <span class="check">Fix: keep descriptions accurate and specific, and make truncation explicit, with a way to page through the rest.</span>
+        </li>
+      </ul>
+
+      <h2><span class="n">05</span>Capability gaps</h2>
+      <p>Sometimes the gap is between what the agent thinks it can do and what it actually has the tools or access for.</p>
+      <ul class="capabilities">
+        <li>
+          <span class="b-t">What it looks like</span>
+          <p>The agent promises to update a record it has no write access to, or plans around a database it can't query. It either fails halfway through or tells the user something got done when it didn't.</p>
+          <span class="check">Fix: make the instructions match reality. Either give the agent the access it needs, or tell it plainly what it can't do.</span>
+        </li>
+      </ul>
+
+      <h2><span class="n">06</span>Answer quality</h2>
+      <p>This is the category closest to the model, and it's still real.</p>
+      <ul class="capabilities">
+        <li>
+          <span class="b-t">What it looks like</span>
+          <p>Hallucinations. Answers that aren't grounded in what was retrieved. Requests that get misunderstood, so the agent does a great job on the wrong task.</p>
+          <span class="check">Fix: ground answers in retrieved sources, and calibrate the prompt so the agent reads requests the way your users mean them.</span>
+        </li>
+      </ul>
+
+      <h2><span class="n">07</span>Safety</h2>
+      <ul class="capabilities">
+        <li>
+          <span class="b-t">What it looks like</span>
+          <p>Secrets exposed in outputs, logs or pull requests. Actions that should have needed approval going through without a check.</p>
+          <span class="check">Fix: enforce it in the system, not just in the prompt. Scrub secrets, scope credentials, and put approval gates in code.</span>
+        </li>
+      </ul>
+
+      <h2><span class="n">08</span>Cost</h2>
+      <p>Cost failures don't break anything. The agent still works; it just costs more than it should. (I went deeper on these in <a href="/blog/cutting-agent-cost/">Cutting Agent Cost</a>.)</p>
+      <ul class="capabilities">
+        <li>
+          <span class="b-t">What it looks like</span>
+          <p>Prompt cache misses from a prompt that isn't static. Redundant work, like re-fetching the same data every turn. Tool schema bloat that gets sent on every single call.</p>
+          <span class="check">Fix: keep prefixes stable, load tools on demand, and cut the repeated work.</span>
+        </li>
+      </ul>
+
+      <h2><span class="n">09</span>These are engineering problems</h2>
+      <p>Look back over the list. Very little of it gets fixed by waiting for a smarter model. Failures that look like success, misrouted events, truncated outputs, missing access, exposed secrets, cache misses: these come from agent engineering, and they're for engineers to solve.</p>
+      <p>That's the work we do at LangChain. With <a href="https://www.langchain.com/langsmith/engine" target="_blank" rel="noopener">LangSmith Engine</a>, we're closing the loop on agent failures: finding them in your traces, tracing them to where they come from, and fixing them before you even know they're there. :)</p>
+    </article>
+  </main>
+
+  <footer>
+    <a href="/">← Back home</a>
+    <span>© <span id="year"></span> Nick Bohm</span>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
