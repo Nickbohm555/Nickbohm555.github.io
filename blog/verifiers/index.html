@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verifiers Must Be Verified · Nick Bohm</title>
+  <meta name="description" content="Verifiers make post-training and harness improvement possible. The kinds of graders, how to calibrate an LLM judge, agent judges for moving answers, and why verifiers must be verified.">
+  <link rel="icon" href="https://avatars.githubusercontent.com/u/75355003?v=4">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #E8DCC7; --bg-card: #DFD0B4;
+      --ink: #23301A; --ink-muted: #4F5A3F; --accent-text: #4B5A24;
+      --line: rgba(35, 48, 26, 0.14); --line-strong: rgba(35, 48, 26, 0.28);
+      --moss: #606C38; --sage: #8B9D83; --gold: #C08E3A; --terracotta: #C66B3D; --clay: #B08B6E;
+      --dot: rgba(96, 108, 56, 0.18); --glow: rgba(192, 142, 58, 0.28);
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #141A10; --bg-card: #1C2417;
+        --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+        --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+        --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #141A10; --bg-card: #1C2417;
+      --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+      --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+      --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px);
+      background-size: 26px 26px;
+      color: var(--ink);
+      font-family: "Epilogue", system-ui, sans-serif; font-weight: 300;
+      font-size: 19px; line-height: 1.7;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+    body::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 200; opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    a { color: inherit; }
+
+    nav {
+      position: fixed; top: 16px; left: 16px; right: 16px; z-index: 100;
+      max-width: 1100px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px 10px 22px;
+      background: color-mix(in srgb, var(--bg) 80%, transparent);
+      border: 1px solid var(--line); border-radius: 999px;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .brand { font-family: "Space Mono", monospace; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand .seed { width: 10px; height: 10px; border-radius: 50% 0 50% 50%; background: var(--moss); transform: rotate(-45deg); }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links a { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink-muted); text-decoration: none; transition: color 0.3s; }
+    .nav-links a:hover { color: var(--ink); }
+    .theme-toggle { font-family: "Space Mono", monospace; font-size: 12px; background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+    .theme-toggle:hover { border-color: var(--gold); }
+
+    .post { max-width: 720px; margin: 0 auto; padding: 160px 24px 40px; }
+    .meta { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+    .meta .sep { color: var(--line-strong); }
+    h1 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 144;
+      font-weight: 300; font-size: clamp(44px, 7vw, 76px); letter-spacing: -0.03em; line-height: 1.0; margin-bottom: 26px;
+    }
+    h1 em { font-style: italic; color: var(--moss); margin-right: 0.08em; }
+    :root[data-theme="dark"] h1 em { color: var(--accent-text); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) h1 em { color: var(--accent-text); } }
+    .dek { font-size: 22px; line-height: 1.5; color: var(--ink-muted); margin-bottom: 48px; }
+
+    .vine-rule { display: block; width: 100%; height: 24px; margin: 8px 0 40px; }
+    .vine-rule path { fill: none; stroke: var(--sage); stroke-width: 1.5; }
+    .vine-rule circle { fill: var(--gold); }
+
+    article h2 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 72;
+      font-weight: 400; font-size: 34px; letter-spacing: -0.02em; line-height: 1.15;
+      margin: 64px 0 18px;
+    }
+    article h2 .n { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: block; letter-spacing: 0; margin-bottom: 6px; }
+    article h3 { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-weight: 500; font-size: 22px; margin: 36px 0 10px; }
+    article p { margin-bottom: 22px; }
+    article strong { font-weight: 500; }
+    article a { text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+    article a:hover { color: var(--accent-text); }
+    article ul, article ol { margin: 0 0 24px 1.2em; }
+    article li { margin-bottom: 10px; padding-left: 4px; }
+    article li::marker { color: var(--moss); font-family: "Space Mono", monospace; font-size: 0.85em; }
+    code { font-family: "Space Mono", monospace; font-size: 0.82em; background: color-mix(in srgb, var(--sage) 22%, transparent); padding: 2px 6px; border-radius: 6px; }
+
+    blockquote {
+      margin: 32px 0; padding: 4px 0 4px 26px;
+      border-left: 3px solid var(--gold);
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-style: italic;
+      font-size: 24px; line-height: 1.4; color: var(--ink);
+    }
+    blockquote cite { display: block; margin-top: 10px; font-family: "Space Mono", monospace; font-style: normal; font-size: 13px; color: var(--ink-muted); }
+
+    .callout {
+      background: var(--bg-card); border: 1px solid var(--line); border-radius: 24px;
+      padding: 28px 30px; margin: 36px 0;
+    }
+    .callout .k { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); margin-bottom: 8px; display: block; }
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Two-loop diagram */
+    figure { margin: 40px 0; }
+    figure svg { width: 100%; height: auto; display: block; }
+    figcaption { font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); margin-top: 12px; line-height: 1.6; }
+    .dg-box { fill: var(--bg-card); stroke: var(--line-strong); stroke-width: 1.5; }
+    .dg-store { fill: var(--bg); stroke: var(--moss); stroke-width: 2; }
+    .dg-t { font-family: "Fraunces", Georgia, serif; font-size: 19px; fill: var(--ink); }
+    .dg-s { font-family: "Space Mono", monospace; font-size: 11.5px; fill: var(--ink-muted); }
+    .dg-line { fill: none; stroke: var(--moss); stroke-width: 2; }
+    .dg-dash { fill: none; stroke: var(--clay); stroke-width: 2; stroke-dasharray: 4 6; }
+    .dg-arrow { fill: var(--moss); }
+    .dg-arrow2 { fill: var(--clay); }
+    .dg-via { fill: var(--bg); stroke: var(--gold); stroke-width: 2.5; }
+
+    /* Capabilities */
+    .capabilities { list-style: none; margin: 28px 0 32px !important; display: grid; gap: 14px; }
+    .capabilities li { margin: 0; padding: 22px 24px; border: 1px dashed var(--line-strong); border-radius: 20px; }
+    .capabilities .b-n { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); display: block; margin-bottom: 4px; }
+    .capabilities .b-t { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-size: 22px; font-weight: 400; display: block; margin-bottom: 8px; line-height: 1.25; }
+    .capabilities p { margin: 0 0 8px; font-size: 17px; color: var(--ink-muted); }
+    .capabilities p:last-child { margin-bottom: 0; }
+    .capabilities .check { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink); }
+
+    .refs { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+    .refs h2 { margin-top: 0; font-size: 26px; }
+    .refs ol { font-size: 16px; color: var(--ink-muted); }
+
+    footer { max-width: 720px; margin: 40px auto 0; padding: 32px 24px 56px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 640px) {
+      body { font-size: 17.5px; }
+      .post { padding-top: 120px; }
+      .dek { font-size: 19px; }
+      article h2 { font-size: 28px; }
+      blockquote { font-size: 20px; }
+      .nav-links a.hide-sm { display: none; }
+    }
+    /* Pareto + cache diagrams */
+    .ax { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+    .ax-label { fill: var(--ink); }
+    .frontier { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw 2.4s ease forwards 0.3s; }
+    .frontier-label { fill: var(--accent-text); }
+    .pt-on circle { fill: var(--gold); }
+    .pt-off circle { fill: var(--bg-card); stroke: var(--sage); stroke-width: 1.5; }
+    .pt-you { fill: var(--terracotta); }
+    .seg-hit { fill: var(--moss); }
+    .seg-txt { fill: #F1E9DA; }
+    .seg-new { fill: none; stroke: var(--clay); stroke-width: 1.8; stroke-dasharray: 5 5; }
+    .cell-bad { fill: color-mix(in srgb, var(--terracotta) 16%, transparent); stroke: var(--terracotta); stroke-width: 1.5; stroke-dasharray: 5 5; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/" class="brand"><span class="seed"></span>nick bohm</a>
+    <div class="nav-links">
+      <a href="/#writing" class="hide-sm">Writing</a>
+      <a href="https://github.com/Nickbohm555" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </nav>
+
+  <main class="post">
+    <div class="meta"><span>December 8, 2026</span><span class="sep">/</span><span>Agents · Evals · Verifiers</span></div>
+    <h1><em>Verifiers</em> Must Be Verified</h1>
+    <p class="dek">Post-training and harness improvements all rest on the grader. Here are the kinds of verifiers I use, and how to make sure they're right.</p>
+
+    <svg class="vine-rule" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 12 C120 0 220 24 340 12 S560 0 680 12 S880 24 1000 12"/>
+      <circle cx="340" cy="12" r="3.5"/><circle cx="680" cy="12" r="3.5"/>
+    </svg>
+
+
+    <article>
+      <h2><span class="n">01</span>What makes all of this possible</h2>
+      <p>Every post I've written here leans on the same thing without saying so. Regression suites, hill climbing a harness, synthetic data, post-training a model: all of it depends on the <strong>verifier</strong>.</p>
+      <p>A verifier is the code that marks an answer correct when it's correct and incorrect when it's wrong. It's the grader. Every improvement you make to a model or a harness is only as good as the thing telling you whether it improved.</p>
+      <p>There are many kinds of graders, depending on the task. And because everything rests on them, they have to be tested too. Verifiers must be verified.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 220" role="img" aria-label="Three kinds of verifiers, from cheapest and most rigid to most expensive and flexible: deterministic code, a calibrated LLM or decision model, and an agent judge.">
+          <path class="dg-line" d="M40 190 H640"/>
+          <polygon class="dg-arrow" points="640,184 648,190 640,196"/>
+          <text class="dg-s" x="40" y="212">free, rigid</text>
+          <text class="dg-s" x="640" y="212" text-anchor="end">costlier, flexible</text>
+          <rect class="dg-box" x="40" y="100" width="170" height="70" rx="14"/>
+          <text class="dg-t" x="125" y="132" text-anchor="middle">code</text><text class="dg-s" x="125" y="153" text-anchor="middle">y == 3</text>
+          <rect class="dg-box" x="255" y="70" width="170" height="100" rx="14"/>
+          <text class="dg-t" x="340" y="104" text-anchor="middle">calibrated</text><text class="dg-t" x="340" y="126" text-anchor="middle">LLM / model</text><text class="dg-s" x="340" y="150" text-anchor="middle">quality, severity</text>
+          <rect class="dg-store" x="470" y="40" width="170" height="130" rx="14"/>
+          <text class="dg-t" x="555" y="84" text-anchor="middle">agent</text><text class="dg-t" x="555" y="106" text-anchor="middle">judge</text><text class="dg-s" x="555" y="132" text-anchor="middle">answers that</text><text class="dg-s" x="555" y="150" text-anchor="middle">change daily</text>
+        </svg>
+        <figcaption>Use the cheapest verifier that can actually tell right from wrong for the task.</figcaption>
+      </figure>
+
+      <h2><span class="n">02</span>Start simple: deterministic checks</h2>
+      <p>When the answer is deterministic, the verifier is simple code: did the agent return <code>y = 3</code>? Did the file get created, does the test pass, does the output match the schema? These checks are free, quick and easy, and you should use them anywhere they apply.</p>
+      <p>Plenty of answers aren't like that, though. How do you grade answer quality? Or whether the agent labeled the severity of an issue correctly? There's no single string to compare against.</p>
+
+      <h2><span class="n">03</span>Calibrated judges</h2>
+      <p>For those, we use an LLM or an agent as the grader, and we calibrate it. For simpler judgment calls, such as semantic checks of length, groundedness or severity ranking, an LLM works well, and so does a decision model like Jev, which is a cheap way of getting an answer.</p>
+      <p>By <em>calibrate</em>, I mean this:</p>
+      <ol>
+        <li>Build a ground-truth set: answers you've confirmed yourself are right, and answers you've confirmed are wrong.</li>
+        <li>Split it into a train set and a holdout set.</li>
+        <li>Change the judge's prompt, fine-tune a model, or whatever the method is, until it scores high enough to satisfy you on <em>both</em> sets.</li>
+      </ol>
+
+      <figure>
+        <svg viewBox="0 0 680 190" role="img" aria-label="Calibration loop: label ground truth, split into train and holdout, tune the judge, score it on both sets, and repeat until it agrees with you on both.">
+          <rect class="dg-box" x="20" y="60" width="140" height="64" rx="14"/><text class="dg-s" x="90" y="88" text-anchor="middle">label right</text><text class="dg-s" x="90" y="106" text-anchor="middle">and wrong</text>
+          <path class="dg-line" d="M160 92 H190"/><polygon class="dg-arrow" points="190,86 198,92 190,98"/>
+          <rect class="dg-box" x="204" y="60" width="130" height="64" rx="14"/><text class="dg-s" x="269" y="88" text-anchor="middle">train /</text><text class="dg-s" x="269" y="106" text-anchor="middle">holdout</text>
+          <path class="dg-line" d="M334 92 H364"/><polygon class="dg-arrow" points="364,86 372,92 364,98"/>
+          <rect class="dg-store" x="378" y="60" width="130" height="64" rx="14"/><text class="dg-s" x="443" y="88" text-anchor="middle">tune prompt</text><text class="dg-s" x="443" y="106" text-anchor="middle">or fine-tune</text>
+          <path class="dg-line" d="M508 92 H538"/><polygon class="dg-arrow" points="538,86 546,92 538,98"/>
+          <rect class="dg-box" x="552" y="60" width="108" height="64" rx="14"/><text class="dg-s" x="606" y="88" text-anchor="middle">score on</text><text class="dg-s" x="606" y="106" text-anchor="middle">both sets</text>
+          <path class="dg-dash" d="M606 124 V160 H443 V132"/><polygon class="dg-arrow2" points="437,134 443,126 449,134"/>
+          <text class="dg-s" x="524" y="178" text-anchor="middle">not good enough yet</text>
+        </svg>
+        <figcaption>The holdout is what tells you the judge learned the standard, not just the examples.</figcaption>
+      </figure>
+
+      <p>Calibrated judges pay off beyond the original task. When new data comes in, you can port the judge over and it should keep working, because it learned the standard rather than memorizing the examples.</p>
+
+      <h2><span class="n">04</span>Agent judges for answers that move</h2>
+      <p>Some answers change daily or weekly. Search evals are the obvious case: the right answer to "what's the latest version of X?" won't be the same next month. You can't store the answer, so the grader has to go find it.</p>
+      <p>For these we use an agent judge that knows where to look for the answer and checks the agent's response against what it finds. It has its own rubric, usually less subjective than a quality rubric, because it's grading against facts it can look up.</p>
+
+      <h2><span class="n">05</span>Where verifiers run</h2>
+      <p>All of these verifiers live in a sandbox: the same sandbox the agent runs in. When the run finishes, the agent's output is handed over as files in a specific format, and the verifiers get to work on them. Deterministic checks, calibrated judges and agent judges all read from the same place and see exactly what the agent produced.</p>
+
+      <h2><span class="n">06</span>Verifying the verifier</h2>
+      <p>Since verifiers are where every improvement to models and harnesses starts, they have to be audited by humans as well. A broken verifier doesn't just give you one wrong score. It points your hill climbing, or your RL run, in the wrong direction. OpenAI, for example, had humans audit the tests behind SWE-bench and found that many tasks <a href="https://openai.com/index/introducing-swe-bench-verified/" target="_blank" rel="noopener">rejected valid solutions</a>, which led to SWE-bench Verified.</p>
+      <p>A verifier can fail in two ways:</p>
+
+      <figure>
+        <svg viewBox="0 0 680 250" role="img" aria-label="The verifier's two-by-two: correct answers that pass and wrong answers that fail are fine; correct answers that fail are false negatives; wrong answers that pass are false positives, which is where reward hacking lives.">
+          <text class="dg-s" x="250" y="26" text-anchor="middle">verifier passes</text>
+          <text class="dg-s" x="500" y="26" text-anchor="middle">verifier fails</text>
+          <text class="dg-s" x="110" y="95" text-anchor="end">answer right</text>
+          <text class="dg-s" x="110" y="195" text-anchor="end">answer wrong</text>
+          <rect class="dg-box" x="130" y="40" width="240" height="90" rx="14"/><text class="dg-t" x="250" y="92" text-anchor="middle">correct</text>
+          <rect class="cell-bad" x="380" y="40" width="240" height="90" rx="14"/><text class="dg-t" x="500" y="82" text-anchor="middle">false negative</text><text class="dg-s" x="500" y="106" text-anchor="middle">right, but rejected</text>
+          <rect class="cell-bad" x="130" y="140" width="240" height="90" rx="14"/><text class="dg-t" x="250" y="182" text-anchor="middle">false positive</text><text class="dg-s" x="250" y="206" text-anchor="middle" font-size="10.5">wrong, but passes (reward hacking)</text>
+          <rect class="dg-box" x="380" y="140" width="240" height="90" rx="14"/><text class="dg-t" x="500" y="192" text-anchor="middle">correct</text>
+        </svg>
+        <figcaption>A good verifier is designed against both off-diagonal cells, not just tested on the happy path.</figcaption>
+      </figure>
+
+      <p>Part of building a good verifier is deliberately imagining both:</p>
+      <ul>
+        <li><strong>How could an answer be right and still fail?</strong> A different but valid format, an equivalent answer phrased another way, a correct fix the tests didn't anticipate. These false negatives punish good behavior and teach the model to avoid it.</li>
+        <li><strong>How could an answer be wrong and still pass?</strong> Gaming the format, satisfying the check without doing the work, finding the answer somewhere it shouldn't be. These false positives are reward hacking, and a model under optimization pressure will find them.</li>
+      </ul>
+      <p>Write down those cases, turn them into test inputs for the verifier, and keep a human in the loop reviewing a sample of its verdicts.</p>
+
+      <h2><span class="n">07</span>In short</h2>
+      <ol>
+        <li>Verifiers are the foundation for post-training and harness improvement. Everything downstream inherits their mistakes.</li>
+        <li>Deterministic answers get deterministic code: free, quick and easy.</li>
+        <li>Quality and judgment calls get a calibrated LLM or decision model, scored against your own labels on both train and holdout sets.</li>
+        <li>Answers that change over time get an agent judge that knows where to look.</li>
+        <li>Verifiers run in the agent's sandbox, against its output files.</li>
+        <li>Audit them with humans, and design against both false negatives and false positives. The second one is reward hacking.</li>
+      </ol>
+
+      <section class="refs">
+        <h2>References</h2>
+        <ol>
+          <li>OpenAI, <a href="https://openai.com/index/introducing-swe-bench-verified/" target="_blank" rel="noopener">"Introducing SWE-bench Verified"</a>.</li>
+        </ol>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <a href="/">← Back home</a>
+    <span>© <span id="year"></span> Nick Bohm</span>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
