@@ -233,6 +233,28 @@
     .post-title { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-size: 30px; font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; }
     .post-sum { grid-column: 1; color: var(--ink-muted); font-size: 16px; max-width: 600px; }
     .post-go { grid-column: 2; grid-row: 2 / 4; font-family: "Space Mono", monospace; font-size: 13px; align-self: center; }
+    .sorter { display: flex; flex-wrap: wrap; gap: 10px; margin: -8px 0 4px; }
+    .chip {
+      font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink-muted);
+      display: inline-flex; align-items: center; gap: 9px; cursor: pointer;
+      padding: 8px 14px 8px 12px; border-radius: 999px; background: transparent;
+      border: 1px dashed var(--line-strong); transition: color .3s, border-color .3s, background .3s, transform .3s;
+    }
+    .chip i { width: 11px; height: 11px; background: var(--c); border-radius: 50% 0 50% 50%; transform: rotate(-45deg) scale(.85); transition: transform .4s cubic-bezier(.3,1.6,.5,1); }
+    .chip b { font-weight: 400; font-size: 11px; opacity: .7; }
+    .chip:hover { color: var(--ink); transform: translateY(-1px); }
+    .chip.on { color: var(--ink); border-style: solid; border-color: var(--c, var(--gold)); background: color-mix(in srgb, var(--sage) 16%, transparent); }
+    .chip.on i { transform: rotate(-45deg) scale(1.15); }
+    .garden-row { display: block; width: 100%; height: 70px; margin: 6px 0 10px; overflow: visible; }
+    .garden-row .soil { fill: none; stroke: var(--line-strong); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+    .sprout path { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; transition: opacity .5s; }
+    .sprout { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .6s cubic-bezier(.3,1.5,.5,1), opacity .5s; }
+    .sprout.off { transform: scaleY(.25); opacity: .25; }
+    #posts .post-link { transition: transform .45s ease, border-color .45s ease, opacity .4s ease; }
+    #posts .post-link.hide { display: none; }
+    #posts .post-link.enter { opacity: 0; transform: translateY(12px); }
+    .post-link .topic-dots { display: inline-flex; gap: 6px; margin-left: 10px; vertical-align: 1px; }
+    .post-link .topic-dots i { width: 7px; height: 7px; border-radius: 50% 0 50% 50%; transform: rotate(-45deg); background: var(--c); display: inline-block; }
     .stack { display: grid; gap: 16px; }
     a.inline { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
     a.inline:hover { color: var(--accent-text); }
@@ -386,32 +408,50 @@
         <span class="section-num">03</span>
         <h2>Writing &amp; Talks</h2>
       </div>
-      <div class="stack">
-        <a class="post-link" href="/blog/regression-evals/">
+      <div class="sorter" role="toolbar" aria-label="Filter writing by topic">
+        <button class="chip on" data-filter="all"><i style="--c: var(--ink-muted)"></i>Everything <b></b></button>
+        <button class="chip" data-filter="evals"><i style="--c: var(--moss)"></i>Evals <b></b></button>
+        <button class="chip" data-filter="cost"><i style="--c: var(--gold)"></i>Cost <b></b></button>
+        <button class="chip" data-filter="memory"><i style="--c: var(--sage)"></i>Memory <b></b></button>
+        <button class="chip" data-filter="harbor"><i style="--c: var(--clay)"></i>Harbor <b></b></button>
+        <button class="chip" data-filter="talks"><i style="--c: var(--terracotta)"></i>Talks <b></b></button>
+      </div>
+      <svg class="garden-row" viewBox="0 0 1000 70" preserveAspectRatio="none" aria-hidden="true">
+        <path class="soil" d="M0 62 C200 56 400 66 600 60 S880 56 1000 62"/>
+        <g id="sprouts"></g>
+      </svg>
+      <div class="stack" id="posts">
+        <a class="post-link" href="/blog/cutting-agent-cost/" data-topics="cost">
+          <span class="post-date">Blog · December 8, 2026</span>
+          <span class="post-title">Cutting Agent Cost</span>
+          <span class="post-sum">Agent design is a search for the Pareto curve. The levers I pull on the cost side: prompt caching, tool bloat, shorter paths, the right search, and mixing models.</span>
+          <span class="post-go">Read ↗</span>
+        </a>
+        <a class="post-link" href="/blog/regression-evals/" data-topics="evals">
           <span class="post-date">Blog · December 8, 2026</span>
           <span class="post-title">Regression Evals for Agents</span>
           <span class="post-sum">Not every change to an agent is additive. How to build a regression suite you trust: map capabilities, find verified traces, run at pass@2, keep the baselines.</span>
           <span class="post-go">Read ↗</span>
         </a>
-        <a class="post-link" href="/blog/evals-for-long-term-memory/">
+        <a class="post-link" href="/blog/evals-for-long-term-memory/" data-topics="evals memory">
           <span class="post-date">Blog · December 8, 2026</span>
           <span class="post-title">Evals for Long-Term Memory</span>
           <span class="post-sum">Long-term memory exists to get a persistent agent to its goal, and to get it there efficiently. How to check that it does both: behavioral evals first, downstream evals second.</span>
           <span class="post-go">Read ↗</span>
         </a>
-        <a class="post-link" href="https://www.langchain.com/blog/unified-stack-for-evaluating-agents" target="_blank" rel="noopener">
+        <a class="post-link" href="https://www.langchain.com/blog/unified-stack-for-evaluating-agents" target="_blank" rel="noopener" data-topics="evals harbor">
           <span class="post-date">LangChain Blog · June 30, 2026 · with Nick Hollon</span>
           <span class="post-title">Harbor x LangChain: A Unified Stack for Evaluating Agents</span>
           <span class="post-sum">Why long-running, stateful agents need a new eval runner, and how to wire Deep Agents, LangSmith Sandboxes and LangSmith Experiments into Harbor.</span>
           <span class="post-go">Read ↗</span>
         </a>
-        <a class="post-link" href="https://www.youtube.com/watch?v=Rh6KWngr8T4" target="_blank" rel="noopener">
+        <a class="post-link" href="https://www.youtube.com/watch?v=Rh6KWngr8T4" target="_blank" rel="noopener" data-topics="evals harbor talks">
           <span class="post-date">Video · LangChain YouTube</span>
           <span class="post-title">Harbor x LangChain: A Unified Stack for Evaluating Agents</span>
           <span class="post-sum">Building a deep research agent, turning it into a verifiable eval with Harbor, and tracking the results in LangSmith.</span>
           <span class="post-go">Watch ↗</span>
         </a>
-        <a class="post-link" href="https://www.youtube.com/watch?v=Nw7teZn0MqU" target="_blank" rel="noopener">
+        <a class="post-link" href="https://www.youtube.com/watch?v=Nw7teZn0MqU" target="_blank" rel="noopener" data-topics="evals harbor talks">
           <span class="post-date">Video · LangChain YouTube</span>
           <span class="post-title">Building a Production Agent Eval Pipeline: Harbor + LangSmith + OpenAI SDK</span>
           <span class="post-sum">Why local-only agent testing breaks down as tasks scale, and how Harbor sandboxes plus LangSmith let you run and score many tasks in parallel.</span>
@@ -445,6 +485,51 @@
 
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
+    (function () {
+      const colors = { evals: 'var(--moss)', cost: 'var(--gold)', memory: 'var(--sage)', harbor: 'var(--clay)', talks: 'var(--terracotta)' };
+      const posts = [...document.querySelectorAll('#posts .post-link')];
+      const chips = [...document.querySelectorAll('.sorter .chip')];
+      const g = document.getElementById('sprouts');
+      const NS = 'http://www.w3.org/2000/svg';
+      posts.forEach(p => {
+        const dots = document.createElement('span'); dots.className = 'topic-dots';
+        p.dataset.topics.split(' ').forEach(t => { const i = document.createElement('i'); i.style.setProperty('--c', colors[t]); dots.appendChild(i); });
+        p.querySelector('.post-date').appendChild(dots);
+      });
+      chips.forEach(c => {
+        const f = c.dataset.filter;
+        c.querySelector('b').textContent = f === 'all' ? posts.length : posts.filter(p => p.dataset.topics.split(' ').includes(f)).length;
+        if (f !== 'all') c.style.setProperty('--c', colors[f]);
+      });
+      // one sprout per post, colored by its first topic, height by recency
+      const step = 1000 / (posts.length + 1);
+      const sprouts = posts.map((p, i) => {
+        const x = step * (i + 1), h = 46 - i * 4, col = colors[p.dataset.topics.split(' ')[0]];
+        const s = document.createElementNS(NS, 'g'); s.setAttribute('class', 'sprout');
+        const stem = document.createElementNS(NS, 'path');
+        stem.setAttribute('d', `M${x} 61 C${x - 4} ${61 - h / 2} ${x + 4} ${61 - h * .7} ${x} ${61 - h}`);
+        stem.style.stroke = col;
+        const leaf = document.createElementNS(NS, 'path');
+        leaf.setAttribute('d', `M${x} ${61 - h * .55} c10 -10 22 -8 26 -2 c-8 8 -18 8 -26 2z`);
+        leaf.style.stroke = col; leaf.style.fill = col; leaf.style.fillOpacity = .35;
+        const leaf2 = document.createElementNS(NS, 'path');
+        leaf2.setAttribute('d', `M${x} ${61 - h * .85} c-10 -9 -20 -7 -23 -1 c7 7 16 7 23 1z`);
+        leaf2.style.stroke = col; leaf2.style.fill = col; leaf2.style.fillOpacity = .35;
+        s.append(stem, leaf, leaf2); g.appendChild(s); return s;
+      });
+      function apply(f) {
+        chips.forEach(c => c.classList.toggle('on', c.dataset.filter === f));
+        posts.forEach((p, i) => {
+          const show = f === 'all' || p.dataset.topics.split(' ').includes(f);
+          sprouts[i].classList.toggle('off', !show);
+          if (show && p.classList.contains('hide')) {
+            p.classList.remove('hide'); p.classList.add('enter');
+            requestAnimationFrame(() => requestAnimationFrame(() => { p.style.transitionDelay = (i * 50) + 'ms'; p.classList.remove('enter'); }));
+          } else if (!show) { p.classList.add('hide'); p.style.transitionDelay = '0ms'; }
+        });
+      }
+      chips.forEach(c => c.addEventListener('click', () => apply(c.dataset.filter)));
+    })();
   </script>
 </body>
 </html>

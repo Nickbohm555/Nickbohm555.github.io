@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cutting Agent Cost · Nick Bohm</title>
+  <meta name="description" content="The levers I pull to make an agent cheaper without losing performance: prompt caching, tool bloat, shorter paths, search, and mixing models.">
+  <link rel="icon" href="https://avatars.githubusercontent.com/u/75355003?v=4">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #E8DCC7; --bg-card: #DFD0B4;
+      --ink: #23301A; --ink-muted: #4F5A3F; --accent-text: #4B5A24;
+      --line: rgba(35, 48, 26, 0.14); --line-strong: rgba(35, 48, 26, 0.28);
+      --moss: #606C38; --sage: #8B9D83; --gold: #C08E3A; --terracotta: #C66B3D; --clay: #B08B6E;
+      --dot: rgba(96, 108, 56, 0.18); --glow: rgba(192, 142, 58, 0.28);
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #141A10; --bg-card: #1C2417;
+        --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+        --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+        --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #141A10; --bg-card: #1C2417;
+      --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+      --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+      --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px);
+      background-size: 26px 26px;
+      color: var(--ink);
+      font-family: "Epilogue", system-ui, sans-serif; font-weight: 300;
+      font-size: 19px; line-height: 1.7;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+    body::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 200; opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    a { color: inherit; }
+
+    nav {
+      position: fixed; top: 16px; left: 16px; right: 16px; z-index: 100;
+      max-width: 1100px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px 10px 22px;
+      background: color-mix(in srgb, var(--bg) 80%, transparent);
+      border: 1px solid var(--line); border-radius: 999px;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .brand { font-family: "Space Mono", monospace; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand .seed { width: 10px; height: 10px; border-radius: 50% 0 50% 50%; background: var(--moss); transform: rotate(-45deg); }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links a { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink-muted); text-decoration: none; transition: color 0.3s; }
+    .nav-links a:hover { color: var(--ink); }
+    .theme-toggle { font-family: "Space Mono", monospace; font-size: 12px; background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+    .theme-toggle:hover { border-color: var(--gold); }
+
+    .post { max-width: 720px; margin: 0 auto; padding: 160px 24px 40px; }
+    .meta { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+    .meta .sep { color: var(--line-strong); }
+    h1 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 144;
+      font-weight: 300; font-size: clamp(44px, 7vw, 76px); letter-spacing: -0.03em; line-height: 1.0; margin-bottom: 26px;
+    }
+    h1 em { font-style: italic; color: var(--moss); margin-right: 0.08em; }
+    :root[data-theme="dark"] h1 em { color: var(--accent-text); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) h1 em { color: var(--accent-text); } }
+    .dek { font-size: 22px; line-height: 1.5; color: var(--ink-muted); margin-bottom: 48px; }
+
+    .vine-rule { display: block; width: 100%; height: 24px; margin: 8px 0 40px; }
+    .vine-rule path { fill: none; stroke: var(--sage); stroke-width: 1.5; }
+    .vine-rule circle { fill: var(--gold); }
+
+    article h2 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 72;
+      font-weight: 400; font-size: 34px; letter-spacing: -0.02em; line-height: 1.15;
+      margin: 64px 0 18px;
+    }
+    article h2 .n { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: block; letter-spacing: 0; margin-bottom: 6px; }
+    article h3 { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-weight: 500; font-size: 22px; margin: 36px 0 10px; }
+    article p { margin-bottom: 22px; }
+    article strong { font-weight: 500; }
+    article a { text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+    article a:hover { color: var(--accent-text); }
+    article ul, article ol { margin: 0 0 24px 1.2em; }
+    article li { margin-bottom: 10px; padding-left: 4px; }
+    article li::marker { color: var(--moss); font-family: "Space Mono", monospace; font-size: 0.85em; }
+    code { font-family: "Space Mono", monospace; font-size: 0.82em; background: color-mix(in srgb, var(--sage) 22%, transparent); padding: 2px 6px; border-radius: 6px; }
+
+    blockquote {
+      margin: 32px 0; padding: 4px 0 4px 26px;
+      border-left: 3px solid var(--gold);
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-style: italic;
+      font-size: 24px; line-height: 1.4; color: var(--ink);
+    }
+    blockquote cite { display: block; margin-top: 10px; font-family: "Space Mono", monospace; font-style: normal; font-size: 13px; color: var(--ink-muted); }
+
+    .callout {
+      background: var(--bg-card); border: 1px solid var(--line); border-radius: 24px;
+      padding: 28px 30px; margin: 36px 0;
+    }
+    .callout .k { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); margin-bottom: 8px; display: block; }
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Two-loop diagram */
+    figure { margin: 40px 0; }
+    figure svg { width: 100%; height: auto; display: block; }
+    figcaption { font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); margin-top: 12px; line-height: 1.6; }
+    .dg-box { fill: var(--bg-card); stroke: var(--line-strong); stroke-width: 1.5; }
+    .dg-store { fill: var(--bg); stroke: var(--moss); stroke-width: 2; }
+    .dg-t { font-family: "Fraunces", Georgia, serif; font-size: 19px; fill: var(--ink); }
+    .dg-s { font-family: "Space Mono", monospace; font-size: 11.5px; fill: var(--ink-muted); }
+    .dg-line { fill: none; stroke: var(--moss); stroke-width: 2; }
+    .dg-dash { fill: none; stroke: var(--clay); stroke-width: 2; stroke-dasharray: 4 6; }
+    .dg-arrow { fill: var(--moss); }
+    .dg-arrow2 { fill: var(--clay); }
+    .dg-via { fill: var(--bg); stroke: var(--gold); stroke-width: 2.5; }
+
+    /* Capabilities */
+    .capabilities { list-style: none; margin: 28px 0 32px !important; display: grid; gap: 14px; }
+    .capabilities li { margin: 0; padding: 22px 24px; border: 1px dashed var(--line-strong); border-radius: 20px; }
+    .capabilities .b-n { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); display: block; margin-bottom: 4px; }
+    .capabilities .b-t { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-size: 22px; font-weight: 400; display: block; margin-bottom: 8px; line-height: 1.25; }
+    .capabilities p { margin: 0 0 8px; font-size: 17px; color: var(--ink-muted); }
+    .capabilities p:last-child { margin-bottom: 0; }
+    .capabilities .check { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink); }
+
+    .refs { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+    .refs h2 { margin-top: 0; font-size: 26px; }
+    .refs ol { font-size: 16px; color: var(--ink-muted); }
+
+    footer { max-width: 720px; margin: 40px auto 0; padding: 32px 24px 56px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 640px) {
+      body { font-size: 17.5px; }
+      .post { padding-top: 120px; }
+      .dek { font-size: 19px; }
+      article h2 { font-size: 28px; }
+      blockquote { font-size: 20px; }
+      .nav-links a.hide-sm { display: none; }
+    }
+    /* Pareto + cache diagrams */
+    .ax { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+    .ax-label { fill: var(--ink); }
+    .frontier { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw 2.4s ease forwards 0.3s; }
+    .frontier-label { fill: var(--accent-text); }
+    .pt-on circle { fill: var(--gold); }
+    .pt-off circle { fill: var(--bg-card); stroke: var(--sage); stroke-width: 1.5; }
+    .pt-you { fill: var(--terracotta); }
+    .seg-hit { fill: var(--moss); }
+    .seg-txt { fill: #F1E9DA; }
+    .seg-new { fill: none; stroke: var(--clay); stroke-width: 1.8; stroke-dasharray: 5 5; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/" class="brand"><span class="seed"></span>nick bohm</a>
+    <div class="nav-links">
+      <a href="/#writing" class="hide-sm">Writing</a>
+      <a href="https://github.com/Nickbohm555" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </nav>
+
+  <main class="post">
+    <div class="meta"><span>December 8, 2026</span><span class="sep">/</span><span>Agents · Cost</span></div>
+    <h1>Cutting Agent <em>Cost</em></h1>
+    <p class="dek">Agent design is a search for the Pareto curve: the most performance for the least cost. This post covers the cost side, and the levers I pull to make an agent cheaper.</p>
+
+    <svg class="vine-rule" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 12 C120 0 220 24 340 12 S560 0 680 12 S880 24 1000 12"/>
+      <circle cx="340" cy="12" r="3.5"/><circle cx="680" cy="12" r="3.5"/>
+    </svg>
+
+
+    <article>
+      <h2><span class="n">01</span>The curve we're all chasing</h2>
+      <p>Most agent architecture decisions come down to one question: which design puts us on the Pareto curve, with the best performance for the least cost? Every design you could build lands somewhere on this chart. The ones on the curve aren't beaten on both axes by anything else. The ones under it are leaving something on the table.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 380" role="img" aria-label="Pareto curve of agent designs: performance against cost. Designs on the frontier are not beaten on both axes; a design below it can move left toward the curve by cutting cost at the same performance.">
+          <path class="ax" d="M70 30 V320 H650"/>
+          <text class="dg-s" x="70" y="350">cheaper</text>
+          <text class="dg-s" x="650" y="350" text-anchor="end">more expensive</text>
+          <text class="dg-s ax-label" x="360" y="370" text-anchor="middle">cost per task →</text>
+          <text class="dg-s ax-label" transform="translate(28 175) rotate(-90)" text-anchor="middle">performance →</text>
+
+          <path class="frontier" d="M110 285 C140 230 165 195 205 160 S300 105 360 93 S520 72 630 64"/>
+          <g class="pt-on">
+            <circle cx="110" cy="285" r="6"/><circle cx="205" cy="160" r="6"/>
+            <circle cx="360" cy="93" r="6"/><circle cx="630" cy="64" r="6"/>
+          </g>
+          <g class="pt-off">
+            <circle cx="300" cy="232" r="6"/><circle cx="440" cy="222" r="6"/><circle cx="560" cy="128" r="6"/>
+            <circle cx="380" cy="268" r="6"/><circle cx="235" cy="262" r="6"/><circle cx="600" cy="205" r="6"/>
+          </g>
+          <circle class="pt-you" cx="490" cy="160" r="8"/>
+          <path class="dg-dash" d="M478 160 H226"/>
+          <polygon class="dg-arrow2" points="228,154 218,160 228,166"/>
+          <text class="dg-s" x="500" y="152">your agent today</text>
+          <text class="dg-s" x="250" y="182">same performance, less cost</text>
+          <text class="dg-s frontier-label" x="400" y="52">the Pareto frontier</text>
+        </svg>
+        <figcaption>Each dot is one agent design. Improving performance moves a dot up; this post is about moving it left.</figcaption>
+      </figure>
+
+      <p>Today I'm going after the cost axis. What levers can we pull to make an agent cheaper without giving up the performance we already have? There are a lot of them, and the first one needs a quick detour into how an LLM call actually works.</p>
+
+      <h2><span class="n">02</span>A quick lesson in LLM architecture</h2>
+      <p>To make one LLM call, your prompt is tokenized and each token's vector is passed up through a stack of layers. Every layer does two things:</p>
+      <ul>
+        <li><strong>Attention.</strong> Each position works out how related it is to every token that came before it, and pulls in information from them. Because of the <em>causal mask</em>, a position can only look backward, never at tokens after it.</li>
+        <li><strong>A feed-forward network (FFN).</strong> Each position's vector is expanded into a much wider space and compressed back down. After the last layer, the final vector is turned into probabilities over the entire vocabulary, and the next token is picked from those.</li>
+      </ul>
+      <p>The causal mask is what makes caching possible. To compute attention, each layer stores a key and a value for every token. Since a token can only see what came before it, its keys and values depend only on its prefix. Like a prefix sum, once you've computed them for the first thousand tokens, those numbers never change, no matter what gets appended later.</p>
+      <p>So the provider (Anthropic's servers, for example) doesn't need to redo that work. It can keep the keys and values for a prefix it has already seen, the same way any key/value cache works. When the next request starts with the exact same tokens, it reads them back and only computes the new part.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 230" role="img" aria-label="Cache hit versus cache miss. When a request starts with the same prefix, the cached part is reused and only new tokens are computed. Changing an early token invalidates everything after it.">
+          <text class="dg-t" x="20" y="34">Same prefix: cache hit</text>
+          <rect class="seg-hit" x="20" y="50" width="150" height="44" rx="10"/><text class="dg-s seg-txt" x="95" y="77" text-anchor="middle">system prompt</text>
+          <rect class="seg-hit" x="176" y="50" width="120" height="44" rx="10"/><text class="dg-s seg-txt" x="236" y="77" text-anchor="middle">tools</text>
+          <rect class="seg-hit" x="302" y="50" width="200" height="44" rx="10"/><text class="dg-s seg-txt" x="402" y="77" text-anchor="middle">conversation so far</text>
+          <rect class="seg-new" x="508" y="50" width="152" height="44" rx="10"/><text class="dg-s" x="584" y="77" text-anchor="middle">new turn</text>
+
+          <text class="dg-t" x="20" y="146">Prompt switched mid-session: miss</text>
+          <rect class="seg-new" x="20" y="162" width="150" height="44" rx="10"/><text class="dg-s" x="95" y="189" text-anchor="middle">plan-mode prompt</text>
+          <rect class="seg-new" x="176" y="162" width="120" height="44" rx="10"/><text class="dg-s" x="236" y="189" text-anchor="middle">tools</text>
+          <rect class="seg-new" x="302" y="162" width="200" height="44" rx="10"/><text class="dg-s" x="402" y="189" text-anchor="middle">conversation so far</text>
+          <rect class="seg-new" x="508" y="162" width="152" height="44" rx="10"/><text class="dg-s" x="584" y="189" text-anchor="middle">new turn</text>
+        </svg>
+        <figcaption>Solid = read from cache. Dashed = computed (and paid for) from scratch. Change one early token and everything after it is recomputed.</figcaption>
+      </figure>
+
+      <h2><span class="n">03</span>Lever 1: Keep the cache warm</h2>
+      <p>For engineers, the takeaway is that cached tokens are much cheaper than fresh ones. On Anthropic's API, a cache read is billed at about a tenth of the normal input price. An agent re-sends its whole context on every step of its loop, so the cache hit rate ends up driving a large share of the bill. Three mistakes break it more often than anything else:</p>
+      <ul class="capabilities">
+        <li>
+          <span class="b-n">Mistake 1</span>
+          <span class="b-t">A prompt that isn't static</span>
+          <p>Put a timestamp, a user's name or a per-request ID at the top of your system prompt, and no two requests share a prefix. Keep the start of the prompt identical across users and sessions so everyone hits the same cache. Push anything dynamic as late in the context as you can.</p>
+        </li>
+        <li>
+          <span class="b-n">Mistake 2</span>
+          <span class="b-t">Switching prompts mid-session</span>
+          <p>Modes are the usual culprit. Swap in a different system prompt for "plan mode", and the prefix no longer matches. Every token of the conversation after it gets recomputed at full price. If you need a mode, add it as a message at the end, not as a rewrite of the beginning.</p>
+        </li>
+        <li>
+          <span class="b-n">Mistake 3</span>
+          <span class="b-t">Subagents that let the main cache expire</span>
+          <p>Caches don't live forever. Anthropic's default lifetime is five minutes. If the main agent hands off to a subagent that runs for ten, the main agent's cache is gone by the time it resumes, and its next call rewrites the whole context. You picked a cheaper model for the subagent and still ended up with a more expensive run.</p>
+        </li>
+      </ul>
+      <p>None of these show up as errors. The agent works exactly the same. It just costs more, which is why it's worth checking your cache hit rate in your traces before you touch anything else.</p>
+
+      <h2><span class="n">04</span>Lever 2: Cut the tool bloat</h2>
+      <p>Say you're building a general agent and its abilities keep expanding. One more connector here, one more tool there, another MCP server. Before you know it, you have a hundred tools, and every request starts with a context that's already partly full of tool definitions the agent won't use on this task.</p>
+      <p>The fix is easy: give the agent a tool that loads its other tools on demand. The agent sees a short index of what's available and pulls in the full definitions only when it needs them. Your starting context shrinks back down, and adding the hundred-and-first tool stops costing every request something.</p>
+
+      <h2><span class="n">05</span>Lever 3: Shorten the path</h2>
+      <p>Another common failure is an agent that gets to the right answer by a roundabout path. Say its instructions are to retrieve some documents, and it does it in six steps when two would do. The answer is correct, so nothing flags it, but you pay for every extra step on every run.</p>
+      <p>This is where self-improving skills come in handy. An agent that can read your traces can see the roundabout paths and propose better instructions for getting there directly. Improving the agent's skill files this way compounds: every future run takes the shorter route.</p>
+      <p>Scripts help here too. For quick exploration, a short script that greps, counts or filters is often a much cheaper tool than a dozen tool calls. Make sure your agent reaches for scripts anywhere that makes sense.</p>
+
+      <h2><span class="n">06</span>Lever 4: Pick the right kind of search</h2>
+      <p>When it comes to search, I think of three levers:</p>
+      <ul class="capabilities">
+        <li>
+          <span class="b-n">Search 1</span>
+          <span class="b-t">Vector DBs, RAG and sparse encoding</span>
+          <p>Necessary at large scale, when there's far too much to read or grep.</p>
+        </li>
+        <li>
+          <span class="b-n">Search 2</span>
+          <span class="b-t">Code as search</span>
+          <p>grep, find and small scripts. Cheap and quick, and often all you need.</p>
+        </li>
+        <li>
+          <span class="b-n">Search 3</span>
+          <span class="b-t">Token-maxxing</span>
+          <p>Read the entire thing: the whole document, file or trace. The reader can be a frontier model, a fine-tuned one, or a cheap one, and that choice matters as much for cost as the decision to read at all.</p>
+        </li>
+      </ul>
+      <p>There's a time and place for each. I'll go into this in more detail in a future post.</p>
+
+      <h2><span class="n">07</span>Lever 5: Mix your models</h2>
+      <p>Another way to cut cost is being strategic about mixing models. Standard subagents usually add cost: there's a new context to fill and a handoff to write. But if a task is isolated and needs less intelligence, switching it to a cheaper model is almost always a win.</p>
+      <p>Say your agent does the hard work and then has to summarize it in a specific format at the end. You likely do not need Opus 5.5 for the summary. Little things like this add up, sometimes to 10% gains.</p>
+
+      <h2><span class="n">08</span>Multi-model architectures</h2>
+      <p>There's also a lot of talk about more involved architectures that get more out of mixing models. Cognition tried a <a href="https://cognition.com/blog/devin-fusion" target="_blank" rel="noopener">sidekick</a>, where a cheaper model runs alongside the frontier model and takes the work it delegates, and <a href="https://devin.ai/blog/agentic-map-reduce" target="_blank" rel="noopener">agentic MapReduce</a>, where agents fan out over the shards of a codebase and the results get combined.</p>
+      <p>The sidekick is a good idea with good intentions. The subagent keeps its context and stays on, so you can keep asking it questions, almost like an advisor that never shuts down. That helps the subagent's cache rate, and it gives it better context for things like exploration. But in my experience, subagents like this are extremely hard to manage, because everything depends on the handoff.</p>
+
+      <h3>What I like instead: cheap models first</h3>
+      <p>Instead of normal subagents that rely on good handoffs, I like having models, usually cheaper ones, run <em>before</em> the main agent. They do the scouting and write what they find into the main agent's sandbox. When the main agent starts, the leads are already there as files it can read, check and ignore as it sees fit.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 220" role="img" aria-label="Cheap scout models run first and write leads into the sandbox; the frontier main agent starts afterwards and reads them, so nothing depends on a live handoff.">
+          <rect class="dg-box" x="20" y="20" width="170" height="50" rx="14"/><text class="dg-s" x="105" y="50" text-anchor="middle">cheap scout</text>
+          <rect class="dg-box" x="20" y="85" width="170" height="50" rx="14"/><text class="dg-s" x="105" y="115" text-anchor="middle">cheap scout</text>
+          <rect class="dg-box" x="20" y="150" width="170" height="50" rx="14"/><text class="dg-s" x="105" y="180" text-anchor="middle">cheap scout</text>
+          <path class="dg-dash" d="M190 45 C230 45 230 110 262 110 M190 110 H262 M190 175 C230 175 230 110 262 110"/>
+          <polygon class="dg-arrow2" points="262,104 270,110 262,116"/>
+          <rect class="dg-store" x="276" y="62" width="170" height="96" rx="16"/>
+          <text class="dg-t" x="361" y="100" text-anchor="middle">sandbox</text>
+          <text class="dg-s" x="361" y="124" text-anchor="middle">leads/*.md</text>
+          <path class="dg-line" d="M446 110 H490"/>
+          <polygon class="dg-arrow" points="490,104 498,110 490,116"/>
+          <rect class="dg-box" x="504" y="62" width="156" height="96" rx="16"/>
+          <text class="dg-t" x="582" y="100" text-anchor="middle">main agent</text>
+          <text class="dg-s" x="582" y="124" text-anchor="middle">frontier model</text>
+        </svg>
+        <figcaption>The scouts finish before the main agent starts. Their output is just files in the sandbox, so there's no live handoff to get wrong.</figcaption>
+      </figure>
+
+      <p>This way a cheaper model works as a lead generator, and you don't need to rely on the handoff. It's very similar in spirit to agentic MapReduce.</p>
+      <p>The same idea goes one step further: sometimes you don't need a model at all. If the agent does the same context-gathering work on every turn or every run (pulling the same config, listing the same files, fetching the same recent traces), load that context <em>deterministically</em> before it starts. A plain script that drops the results into the sandbox costs almost nothing and gives the same answer every time. It's the same lesson as script writing: when the work is predictable, code is cheaper than tokens.</p>
+
+      <h3>The advisor pattern</h3>
+      <p>The other common pattern flips the roles. A cheaper model runs the task and has a tool to pass a question to a smarter model when it's stuck. Perplexity tried this with a <a href="https://www.perplexity.ai/hub/blog/a-local-first-agent-for-private-and-cost-effective-knowledge-work" target="_blank" rel="noopener">local model that can escalate to a frontier advisor</a>, and it seems to be effective there.</p>
+      <p>But for agents where performance comes first and cost second, I haven't found this pattern useful in production. It also takes quite a bit of tuning. Both the advisor pattern and subagents in general feel a bit more brittle than the alternatives.</p>
+
+      <h2><span class="n">09</span>Pulling it together</h2>
+      <p>That covers most of the ways I attack the cost side of the curve:</p>
+      <ol>
+        <li>Keep the cache warm: a static prompt, no mid-session swaps, no subagents that outlive the main cache.</li>
+        <li>Load tools on demand instead of all up front.</li>
+        <li>Shorten roundabout paths with self-improving skills and scripts.</li>
+        <li>Match the search method, and the reader, to the scale of the problem.</li>
+        <li>Give isolated, easy steps to cheaper models, and let cheap scouts run first.</li>
+        <li>Load predictable context deterministically, before the agent starts.</li>
+      </ol>
+      <p>None of these change what your agent can do. They just move its dot to the left.</p>
+
+      <section class="refs">
+        <h2>References</h2>
+        <ol>
+          <li>Anthropic, <a href="https://docs.claude.com/en/docs/build-with-claude/prompt-caching" target="_blank" rel="noopener">"Prompt caching"</a>.</li>
+          <li>Cognition, <a href="https://cognition.com/blog/devin-fusion" target="_blank" rel="noopener">"Devin Fusion"</a>.</li>
+          <li>Cognition, <a href="https://devin.ai/blog/agentic-map-reduce" target="_blank" rel="noopener">"Agentic MapReduce"</a>.</li>
+          <li>Perplexity, <a href="https://www.perplexity.ai/hub/blog/a-local-first-agent-for-private-and-cost-effective-knowledge-work" target="_blank" rel="noopener">"A Local-First Agent for Private Knowledge Work"</a>.</li>
+        </ol>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <a href="/">← Back home</a>
+    <span>© <span id="year"></span> Nick Bohm</span>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
