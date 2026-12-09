@@ -304,7 +304,7 @@
 
       <h2><span class="n">08</span>Multi-model architectures</h2>
       <p>There's also a lot of talk about more involved architectures that get more out of mixing models. Cognition tried a <a href="https://cognition.com/blog/devin-fusion" target="_blank" rel="noopener">sidekick</a>, where a cheaper model runs alongside the frontier model and takes the work it delegates, and <a href="https://devin.ai/blog/agentic-map-reduce" target="_blank" rel="noopener">agentic MapReduce</a>, where agents fan out over the shards of a codebase and the results get combined.</p>
-      <p>The sidekick is a good idea with good intentions. The subagent keeps its context and stays on, so you can keep asking it questions, almost like an advisor that never shuts down. That helps the subagent's cache rate, and it gives it better context for things like exploration. But in my experience, subagents like this are extremely hard to manage, because everything depends on the handoff.</p>
+      <p>The sidekick is a good idea with good intentions. The subagent keeps its context and stays on, so you can keep asking it questions, which gives it better context for things like exploration. But in my experience, subagents like this are extremely hard to manage, because everything depends on the handoff.</p>
 
       <h3>What I like instead: cheap models first</h3>
       <p>Instead of normal subagents that rely on good handoffs, I like having models, usually cheaper ones, run <em>before</em> the main agent. They do the scouting and write what they find into the main agent's sandbox. When the main agent starts, the leads are already there as files it can read, check and ignore as it sees fit.</p>
