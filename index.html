@@ -417,6 +417,7 @@
         <button class="chip" data-filter="cost"><i style="--c: var(--gold)"></i>Cost <b></b></button>
         <button class="chip" data-filter="performance"><i style="--c: #9DB86A"></i>Performance <b></b></button>
         <button class="chip" data-filter="data"><i style="--c: #D9A94F"></i>Data <b></b></button>
+        <button class="chip" data-filter="harness"><i style="--c: #C9A27E"></i>Harness <b></b></button>
         <button class="chip" data-filter="memory"><i style="--c: var(--sage)"></i>Memory <b></b></button>
         <button class="chip" data-filter="harbor"><i style="--c: var(--clay)"></i>Harbor <b></b></button>
         <button class="chip" data-filter="talks"><i style="--c: var(--terracotta)"></i>Talks <b></b></button>
@@ -426,6 +427,12 @@
         <g id="sprouts"></g>
       </svg>
       <div class="stack" id="posts">
+        <a class="post-link" href="/blog/harness-design-by-model/" data-topics="harness performance">
+          <span class="post-date">Blog · December 8, 2026</span>
+          <span class="post-title">Harness Design for Frontier and Smaller Models</span>
+          <span class="post-sum">Frontier models want goals, concision and no contradictions. Smaller models want prescriptive steps and middleware that keeps them on track.</span>
+          <span class="post-go">Read ↗</span>
+        </a>
         <a class="post-link" href="/blog/synthetic-vs-real-data/" data-topics="data evals">
           <span class="post-date">Blog · December 8, 2026</span>
           <span class="post-title">Synthetic or Real Data?</span>
@@ -503,7 +510,7 @@
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
     (function () {
-      const colors = { evals: 'var(--moss)', cost: 'var(--gold)', performance: '#9DB86A', data: '#D9A94F', memory: 'var(--sage)', harbor: 'var(--clay)', talks: 'var(--terracotta)' };
+      const colors = { evals: 'var(--moss)', cost: 'var(--gold)', performance: '#9DB86A', data: '#D9A94F', harness: '#C9A27E', memory: 'var(--sage)', harbor: 'var(--clay)', talks: 'var(--terracotta)' };
       const posts = [...document.querySelectorAll('#posts .post-link')];
       const chips = [...document.querySelectorAll('.sorter .chip')];
       const g = document.getElementById('sprouts');

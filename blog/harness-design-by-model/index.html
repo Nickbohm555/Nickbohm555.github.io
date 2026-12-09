@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harness Design by Model · Nick Bohm</title>
+  <meta name="description" content="Frontier models want goals, concision and no contradictions. Smaller models want prescriptive steps and middleware. How harness design changes with the model.">
+  <link rel="icon" href="https://avatars.githubusercontent.com/u/75355003?v=4">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #E8DCC7; --bg-card: #DFD0B4;
+      --ink: #23301A; --ink-muted: #4F5A3F; --accent-text: #4B5A24;
+      --line: rgba(35, 48, 26, 0.14); --line-strong: rgba(35, 48, 26, 0.28);
+      --moss: #606C38; --sage: #8B9D83; --gold: #C08E3A; --terracotta: #C66B3D; --clay: #B08B6E;
+      --dot: rgba(96, 108, 56, 0.18); --glow: rgba(192, 142, 58, 0.28);
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #141A10; --bg-card: #1C2417;
+        --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+        --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+        --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #141A10; --bg-card: #1C2417;
+      --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+      --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+      --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px);
+      background-size: 26px 26px;
+      color: var(--ink);
+      font-family: "Epilogue", system-ui, sans-serif; font-weight: 300;
+      font-size: 19px; line-height: 1.7;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+    body::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 200; opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    a { color: inherit; }
+
+    nav {
+      position: fixed; top: 16px; left: 16px; right: 16px; z-index: 100;
+      max-width: 1100px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px 10px 22px;
+      background: color-mix(in srgb, var(--bg) 80%, transparent);
+      border: 1px solid var(--line); border-radius: 999px;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .brand { font-family: "Space Mono", monospace; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand .seed { width: 10px; height: 10px; border-radius: 50% 0 50% 50%; background: var(--moss); transform: rotate(-45deg); }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links a { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink-muted); text-decoration: none; transition: color 0.3s; }
+    .nav-links a:hover { color: var(--ink); }
+    .theme-toggle { font-family: "Space Mono", monospace; font-size: 12px; background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+    .theme-toggle:hover { border-color: var(--gold); }
+
+    .post { max-width: 720px; margin: 0 auto; padding: 160px 24px 40px; }
+    .meta { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+    .meta .sep { color: var(--line-strong); }
+    h1 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 144;
+      font-weight: 300; font-size: clamp(44px, 7vw, 76px); letter-spacing: -0.03em; line-height: 1.0; margin-bottom: 26px;
+    }
+    h1 em { font-style: italic; color: var(--moss); margin-right: 0.08em; }
+    :root[data-theme="dark"] h1 em { color: var(--accent-text); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) h1 em { color: var(--accent-text); } }
+    .dek { font-size: 22px; line-height: 1.5; color: var(--ink-muted); margin-bottom: 48px; }
+
+    .vine-rule { display: block; width: 100%; height: 24px; margin: 8px 0 40px; }
+    .vine-rule path { fill: none; stroke: var(--sage); stroke-width: 1.5; }
+    .vine-rule circle { fill: var(--gold); }
+
+    article h2 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 72;
+      font-weight: 400; font-size: 34px; letter-spacing: -0.02em; line-height: 1.15;
+      margin: 64px 0 18px;
+    }
+    article h2 .n { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: block; letter-spacing: 0; margin-bottom: 6px; }
+    article h3 { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-weight: 500; font-size: 22px; margin: 36px 0 10px; }
+    article p { margin-bottom: 22px; }
+    article strong { font-weight: 500; }
+    article a { text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+    article a:hover { color: var(--accent-text); }
+    article ul, article ol { margin: 0 0 24px 1.2em; }
+    article li { margin-bottom: 10px; padding-left: 4px; }
+    article li::marker { color: var(--moss); font-family: "Space Mono", monospace; font-size: 0.85em; }
+    code { font-family: "Space Mono", monospace; font-size: 0.82em; background: color-mix(in srgb, var(--sage) 22%, transparent); padding: 2px 6px; border-radius: 6px; }
+
+    blockquote {
+      margin: 32px 0; padding: 4px 0 4px 26px;
+      border-left: 3px solid var(--gold);
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-style: italic;
+      font-size: 24px; line-height: 1.4; color: var(--ink);
+    }
+    blockquote cite { display: block; margin-top: 10px; font-family: "Space Mono", monospace; font-style: normal; font-size: 13px; color: var(--ink-muted); }
+
+    .callout {
+      background: var(--bg-card); border: 1px solid var(--line); border-radius: 24px;
+      padding: 28px 30px; margin: 36px 0;
+    }
+    .callout .k { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); margin-bottom: 8px; display: block; }
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Two-loop diagram */
+    figure { margin: 40px 0; }
+    figure svg { width: 100%; height: auto; display: block; }
+    figcaption { font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); margin-top: 12px; line-height: 1.6; }
+    .dg-box { fill: var(--bg-card); stroke: var(--line-strong); stroke-width: 1.5; }
+    .dg-store { fill: var(--bg); stroke: var(--moss); stroke-width: 2; }
+    .dg-t { font-family: "Fraunces", Georgia, serif; font-size: 19px; fill: var(--ink); }
+    .dg-s { font-family: "Space Mono", monospace; font-size: 11.5px; fill: var(--ink-muted); }
+    .dg-line { fill: none; stroke: var(--moss); stroke-width: 2; }
+    .dg-dash { fill: none; stroke: var(--clay); stroke-width: 2; stroke-dasharray: 4 6; }
+    .dg-arrow { fill: var(--moss); }
+    .dg-arrow2 { fill: var(--clay); }
+    .dg-via { fill: var(--bg); stroke: var(--gold); stroke-width: 2.5; }
+
+    /* Capabilities */
+    .capabilities { list-style: none; margin: 28px 0 32px !important; display: grid; gap: 14px; }
+    .capabilities li { margin: 0; padding: 22px 24px; border: 1px dashed var(--line-strong); border-radius: 20px; }
+    .capabilities .b-n { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); display: block; margin-bottom: 4px; }
+    .capabilities .b-t { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-size: 22px; font-weight: 400; display: block; margin-bottom: 8px; line-height: 1.25; }
+    .capabilities p { margin: 0 0 8px; font-size: 17px; color: var(--ink-muted); }
+    .capabilities p:last-child { margin-bottom: 0; }
+    .capabilities .check { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink); }
+
+    .refs { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+    .refs h2 { margin-top: 0; font-size: 26px; }
+    .refs ol { font-size: 16px; color: var(--ink-muted); }
+
+    footer { max-width: 720px; margin: 40px auto 0; padding: 32px 24px 56px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 640px) {
+      body { font-size: 17.5px; }
+      .post { padding-top: 120px; }
+      .dek { font-size: 19px; }
+      article h2 { font-size: 28px; }
+      blockquote { font-size: 20px; }
+      .nav-links a.hide-sm { display: none; }
+    }
+    /* Pareto + cache diagrams */
+    .ax { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+    .ax-label { fill: var(--ink); }
+    .frontier { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw 2.4s ease forwards 0.3s; }
+    .frontier-label { fill: var(--accent-text); }
+    .pt-on circle { fill: var(--gold); }
+    .pt-off circle { fill: var(--bg-card); stroke: var(--sage); stroke-width: 1.5; }
+    .pt-you { fill: var(--terracotta); }
+    .seg-hit { fill: var(--moss); }
+    .seg-txt { fill: #F1E9DA; }
+    .seg-new { fill: none; stroke: var(--clay); stroke-width: 1.8; stroke-dasharray: 5 5; }
+    .mw, .mwp rect { fill: color-mix(in srgb, var(--gold) 30%, transparent); stroke: var(--gold); stroke-width: 1.5; }
+    .tc circle { fill: var(--sage); }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/" class="brand"><span class="seed"></span>nick bohm</a>
+    <div class="nav-links">
+      <a href="/#writing" class="hide-sm">Writing</a>
+      <a href="https://github.com/Nickbohm555" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </nav>
+
+  <main class="post">
+    <div class="meta"><span>December 8, 2026</span><span class="sep">/</span><span>Agents · Harness Design</span></div>
+    <h1>Harness Design for <em>Frontier</em> and Smaller Models</h1>
+    <p class="dek">For frontier models, less is more. For smaller models, you spell out the route and keep them on it. A quick guide to writing the harness for the model you have.</p>
+
+    <svg class="vine-rule" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 12 C120 0 220 24 340 12 S560 0 680 12 S880 24 1000 12"/>
+      <circle cx="340" cy="12" r="3.5"/><circle cx="680" cy="12" r="3.5"/>
+    </svg>
+
+
+    <article>
+      <h2><span class="n">01</span>Same task, different harness</h2>
+      <p>A harness built for a frontier model and a harness built for a smaller, less capable model should look different. Most of the advice you'll read is written for one or the other, and a lot of the confusion comes from applying it to the wrong one.</p>
+      <p>The short version: for frontier models, less is more. For smaller models, you need to be prescriptive, and you need middleware.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 250" role="img" aria-label="Side-by-side: a frontier harness is a goal plus a few constraints; a smaller-model harness is step-by-step instructions plus middleware reminders during the run.">
+          <rect class="dg-store" x="20" y="20" width="300" height="210" rx="18"/>
+          <text class="dg-t" x="42" y="56">Frontier model</text>
+          <rect class="dg-box" x="42" y="76" width="256" height="44" rx="10"/><text class="dg-s" x="58" y="103">goal: what done looks like</text>
+          <rect class="dg-box" x="42" y="130" width="256" height="34" rx="10"/><text class="dg-s" x="58" y="152">hard constraints only</text>
+          <text class="dg-s" x="42" y="198">concise · no contradictions</text>
+          <text class="dg-s" x="42" y="216">method left to the model</text>
+
+          <rect class="dg-box" x="360" y="20" width="300" height="210" rx="18"/>
+          <text class="dg-t" x="382" y="56">Smaller model</text>
+          <rect class="dg-box" x="382" y="76" width="256" height="24" rx="8"/><text class="dg-s" x="396" y="93">step 1 …</text>
+          <rect class="dg-box" x="382" y="104" width="256" height="24" rx="8"/><text class="dg-s" x="396" y="121">step 2 …</text>
+          <rect class="dg-box" x="382" y="132" width="256" height="24" rx="8"/><text class="dg-s" x="396" y="149">step 3 …</text>
+          <rect class="mw" x="382" y="168" width="256" height="30" rx="8"/><text class="dg-s" x="396" y="188">+ middleware reminders mid-run</text>
+          <text class="dg-s" x="382" y="218">prescriptive · kept on track</text>
+        </svg>
+        <figcaption>A frontier model gets the destination. A smaller model gets the route, and someone checking in along the way.</figcaption>
+      </figure>
+
+      <h2><span class="n">02</span>Frontier models: less is more</h2>
+      <p>For frontier models it's become clear that less is more. Skip the step-by-step instructions and give the model goals: what you're trying to achieve, what done looks like, and the few hard constraints that really are rules.</p>
+      <p>The reason is a little counterintuitive. Sometimes the model actually knows a better path than the steps you lay out. And because it's smart, it <em>will</em> listen to you. Hand a frontier model a procedure and it follows the procedure, even when it could have done better on its own. You'd rather specify the goal and let it choose the route.</p>
+
+      <h3>Contradictions are the real failure</h3>
+      <p>Contradictions are a problem for every model, but especially for frontier ones. In my experience, frontier models rarely fail because they didn't follow instructions. They fail because the instructions were unclear, or because two of them conflicted. One line says to always do something, another line three sections later implies it shouldn't, and the model has to guess which one you meant.</p>
+      <p>When you find a contradiction, fix it immediately. It's one of the highest-value edits you can make to a frontier harness.</p>
+
+      <h2><span class="n">03</span>A skill for every harness change</h2>
+      <p>For LangSmith Engine I use a prompt-review skill that runs before any change to the prompt. It checks every edit against four rules:</p>
+      <ul class="capabilities">
+        <li>
+          <span class="b-n">Check 1</span>
+          <span class="b-t">Not too prescriptive</span>
+          <p>Name the stages of the work and the goal of each, one level above how to carry them out. Save hard rules for real invariants like security boundaries, tool contracts and output schemas.</p>
+        </li>
+        <li>
+          <span class="b-n">Check 2</span>
+          <span class="b-t">No storing answers</span>
+          <p>Don't encode the specific case that motivated the edit. If a sentence only makes sense once you know which trace or benchmark task prompted it, it's overfit. Name the general failure instead, or drop it.</p>
+        </li>
+        <li>
+          <span class="b-n">Check 3</span>
+          <span class="b-t">No contradictions</span>
+          <p>Search the rest of the prompt and the tool descriptions for anything that touches the same action. A new rule layered next to an old one covering the same ground is a contradiction waiting to happen. Replace the old text instead.</p>
+        </li>
+        <li>
+          <span class="b-n">Check 4</span>
+          <span class="b-t">Concise</span>
+          <p>Delete before adding. Each rule lives in one place, and net growth in the prompt needs a reason.</p>
+        </li>
+      </ul>
+      <p>Some of this applies to every agent, not only frontier ones. The clearest example is check 2. When you're hill climbing or expanding what an agent can do, you almost never want to hardcode the answer. An edit that stores the answer to the case in front of you lifts that one score and teaches the agent nothing general.</p>
+      <p>I'd recommend building a skill like this for your own agent, and running it before any harness change and any round of hill climbing. That's exactly when it's most tempting to over-prescribe or overfit.</p>
+
+      <h2><span class="n">04</span>Smaller models: prescriptive, with middleware</h2>
+      <p>Smaller models are a different story. Here you often <em>do</em> need to be very prescriptive. A goal on its own isn't enough when the model can't reliably work out the route, so you spell out the steps.</p>
+      <p>But what I find most helpful for these models is <strong>middleware</strong>: reminders or hooks sent to the agent at specific points during the run, such as after certain tool calls, after a stretch of time, or on particular events. They keep the agent on track. A smaller model drifts more over a long run. It loses the thread, forgets a constraint, or wanders off the task. Middleware puts the important bits back in front of it right when they're needed.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 170" role="img" aria-label="Middleware on an agent loop: reminders are injected after specific tool calls and time intervals to keep a smaller model on track.">
+          <path class="dg-line" d="M30 70 H650"/>
+          <g class="tc"><circle cx="70" cy="70" r="9"/><circle cx="130" cy="70" r="9"/><circle cx="190" cy="70" r="9"/><circle cx="310" cy="70" r="9"/><circle cx="370" cy="70" r="9"/><circle cx="490" cy="70" r="9"/><circle cx="550" cy="70" r="9"/><circle cx="610" cy="70" r="9"/></g>
+          <g class="mwp"><rect x="236" y="54" width="28" height="32" rx="6"/><rect x="416" y="54" width="28" height="32" rx="6"/></g>
+          <path class="dg-dash" d="M250 54 V30"/>
+          <text class="dg-s" x="250" y="22" text-anchor="middle">after 3 tool calls: restate the goal</text>
+          <text class="dg-s" x="430" y="112" text-anchor="middle">after 10 min: check the constraints</text>
+          <path class="dg-dash" d="M430 86 V98"/>
+          <text class="dg-s" x="30" y="150">● tool call</text>
+          <rect class="mw" x="130" y="140" width="12" height="12" rx="3"/><text class="dg-s" x="150" y="150">middleware reminder</text>
+        </svg>
+        <figcaption>The reminders are timed to the run, not written once at the top of a prompt the model has long since stopped attending to.</figcaption>
+      </figure>
+
+      <p>Frontier models need none of this. They hold the goal across a long run without being reminded, and extra reminders mostly add noise.</p>
+
+      <h2><span class="n">05</span>The cheat sheet</h2>
+      <ul class="capabilities">
+        <li>
+          <span class="b-n">Frontier models</span>
+          <span class="b-t">Goals, concision, no contradictions</span>
+          <p>Specify the goal and let the model choose the route. Don't be too prescriptive: it will follow your steps even when it knows a better path. Hunt down unclear or conflicting instructions first, because that's where these models actually fail.</p>
+        </li>
+        <li>
+          <span class="b-n">Smaller models</span>
+          <span class="b-t">Prescriptive steps, plus middleware</span>
+          <p>Spell out the route, then keep the agent on it with reminders and hooks after tool calls, time intervals or events.</p>
+        </li>
+        <li>
+          <span class="b-n">Every model</span>
+          <span class="b-t">Don't store the answer</span>
+          <p>When hill climbing or expanding an agent's abilities, fix the general failure, not the case in front of you. Run a review skill before every harness change to keep yourself honest.</p>
+        </li>
+      </ul>
+    </article>
+  </main>
+
+  <footer>
+    <a href="/">← Back home</a>
+    <span>© <span id="year"></span> Nick Bohm</span>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
