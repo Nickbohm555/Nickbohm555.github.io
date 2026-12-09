@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Synthetic or Real Data? · Nick Bohm</title>
+  <meta name="description" content="A mental model for choosing synthetic or real data for agent evals and training: three questions, how to build synthetic data when the ground moves, and how to close the loop in production.">
+  <link rel="icon" href="https://avatars.githubusercontent.com/u/75355003?v=4">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #E8DCC7; --bg-card: #DFD0B4;
+      --ink: #23301A; --ink-muted: #4F5A3F; --accent-text: #4B5A24;
+      --line: rgba(35, 48, 26, 0.14); --line-strong: rgba(35, 48, 26, 0.28);
+      --moss: #606C38; --sage: #8B9D83; --gold: #C08E3A; --terracotta: #C66B3D; --clay: #B08B6E;
+      --dot: rgba(96, 108, 56, 0.18); --glow: rgba(192, 142, 58, 0.28);
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #141A10; --bg-card: #1C2417;
+        --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+        --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+        --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #141A10; --bg-card: #1C2417;
+      --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+      --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+      --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px);
+      background-size: 26px 26px;
+      color: var(--ink);
+      font-family: "Epilogue", system-ui, sans-serif; font-weight: 300;
+      font-size: 19px; line-height: 1.7;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+    body::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 200; opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    a { color: inherit; }
+
+    nav {
+      position: fixed; top: 16px; left: 16px; right: 16px; z-index: 100;
+      max-width: 1100px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px 10px 22px;
+      background: color-mix(in srgb, var(--bg) 80%, transparent);
+      border: 1px solid var(--line); border-radius: 999px;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .brand { font-family: "Space Mono", monospace; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand .seed { width: 10px; height: 10px; border-radius: 50% 0 50% 50%; background: var(--moss); transform: rotate(-45deg); }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links a { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink-muted); text-decoration: none; transition: color 0.3s; }
+    .nav-links a:hover { color: var(--ink); }
+    .theme-toggle { font-family: "Space Mono", monospace; font-size: 12px; background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+    .theme-toggle:hover { border-color: var(--gold); }
+
+    .post { max-width: 720px; margin: 0 auto; padding: 160px 24px 40px; }
+    .meta { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+    .meta .sep { color: var(--line-strong); }
+    h1 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 144;
+      font-weight: 300; font-size: clamp(44px, 7vw, 76px); letter-spacing: -0.03em; line-height: 1.0; margin-bottom: 26px;
+    }
+    h1 em { font-style: italic; color: var(--moss); margin-right: 0.08em; }
+    :root[data-theme="dark"] h1 em { color: var(--accent-text); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) h1 em { color: var(--accent-text); } }
+    .dek { font-size: 22px; line-height: 1.5; color: var(--ink-muted); margin-bottom: 48px; }
+
+    .vine-rule { display: block; width: 100%; height: 24px; margin: 8px 0 40px; }
+    .vine-rule path { fill: none; stroke: var(--sage); stroke-width: 1.5; }
+    .vine-rule circle { fill: var(--gold); }
+
+    article h2 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 72;
+      font-weight: 400; font-size: 34px; letter-spacing: -0.02em; line-height: 1.15;
+      margin: 64px 0 18px;
+    }
+    article h2 .n { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: block; letter-spacing: 0; margin-bottom: 6px; }
+    article h3 { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-weight: 500; font-size: 22px; margin: 36px 0 10px; }
+    article p { margin-bottom: 22px; }
+    article strong { font-weight: 500; }
+    article a { text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+    article a:hover { color: var(--accent-text); }
+    article ul, article ol { margin: 0 0 24px 1.2em; }
+    article li { margin-bottom: 10px; padding-left: 4px; }
+    article li::marker { color: var(--moss); font-family: "Space Mono", monospace; font-size: 0.85em; }
+    code { font-family: "Space Mono", monospace; font-size: 0.82em; background: color-mix(in srgb, var(--sage) 22%, transparent); padding: 2px 6px; border-radius: 6px; }
+
+    blockquote {
+      margin: 32px 0; padding: 4px 0 4px 26px;
+      border-left: 3px solid var(--gold);
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-style: italic;
+      font-size: 24px; line-height: 1.4; color: var(--ink);
+    }
+    blockquote cite { display: block; margin-top: 10px; font-family: "Space Mono", monospace; font-style: normal; font-size: 13px; color: var(--ink-muted); }
+
+    .callout {
+      background: var(--bg-card); border: 1px solid var(--line); border-radius: 24px;
+      padding: 28px 30px; margin: 36px 0;
+    }
+    .callout .k { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); margin-bottom: 8px; display: block; }
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Two-loop diagram */
+    figure { margin: 40px 0; }
+    figure svg { width: 100%; height: auto; display: block; }
+    figcaption { font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); margin-top: 12px; line-height: 1.6; }
+    .dg-box { fill: var(--bg-card); stroke: var(--line-strong); stroke-width: 1.5; }
+    .dg-store { fill: var(--bg); stroke: var(--moss); stroke-width: 2; }
+    .dg-t { font-family: "Fraunces", Georgia, serif; font-size: 19px; fill: var(--ink); }
+    .dg-s { font-family: "Space Mono", monospace; font-size: 11.5px; fill: var(--ink-muted); }
+    .dg-line { fill: none; stroke: var(--moss); stroke-width: 2; }
+    .dg-dash { fill: none; stroke: var(--clay); stroke-width: 2; stroke-dasharray: 4 6; }
+    .dg-arrow { fill: var(--moss); }
+    .dg-arrow2 { fill: var(--clay); }
+    .dg-via { fill: var(--bg); stroke: var(--gold); stroke-width: 2.5; }
+
+    /* Capabilities */
+    .capabilities { list-style: none; margin: 28px 0 32px !important; display: grid; gap: 14px; }
+    .capabilities li { margin: 0; padding: 22px 24px; border: 1px dashed var(--line-strong); border-radius: 20px; }
+    .capabilities .b-n { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); display: block; margin-bottom: 4px; }
+    .capabilities .b-t { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-size: 22px; font-weight: 400; display: block; margin-bottom: 8px; line-height: 1.25; }
+    .capabilities p { margin: 0 0 8px; font-size: 17px; color: var(--ink-muted); }
+    .capabilities p:last-child { margin-bottom: 0; }
+    .capabilities .check { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink); }
+
+    .refs { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+    .refs h2 { margin-top: 0; font-size: 26px; }
+    .refs ol { font-size: 16px; color: var(--ink-muted); }
+
+    footer { max-width: 720px; margin: 40px auto 0; padding: 32px 24px 56px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 640px) {
+      body { font-size: 17.5px; }
+      .post { padding-top: 120px; }
+      .dek { font-size: 19px; }
+      article h2 { font-size: 28px; }
+      blockquote { font-size: 20px; }
+      .nav-links a.hide-sm { display: none; }
+    }
+    /* Pareto + cache diagrams */
+    .ax { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+    .ax-label { fill: var(--ink); }
+    .frontier { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw 2.4s ease forwards 0.3s; }
+    .frontier-label { fill: var(--accent-text); }
+    .pt-on circle { fill: var(--gold); }
+    .pt-off circle { fill: var(--bg-card); stroke: var(--sage); stroke-width: 1.5; }
+    .pt-you { fill: var(--terracotta); }
+    .seg-hit { fill: var(--moss); }
+    .seg-txt { fill: #F1E9DA; }
+    .seg-new { fill: none; stroke: var(--clay); stroke-width: 1.8; stroke-dasharray: 5 5; }
+    .syn-box { fill: var(--bg-card); stroke: var(--clay); stroke-width: 1.8; stroke-dasharray: 5 5; }
+    .yes { fill: var(--accent-text); }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/" class="brand"><span class="seed"></span>nick bohm</a>
+    <div class="nav-links">
+      <a href="/#writing" class="hide-sm">Writing</a>
+      <a href="https://github.com/Nickbohm555" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </nav>
+
+  <main class="post">
+    <div class="meta"><span>December 8, 2026</span><span class="sep">/</span><span>Agents · Evals · Data</span></div>
+    <h1><em>Synthetic</em> or Real Data?</h1>
+    <p class="dek">Both have been argued for as long as anyone has evaluated models. Here's the mental model I use to pick between them, and how to make sure the choice holds up in production.</p>
+
+    <svg class="vine-rule" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 12 C120 0 220 24 340 12 S560 0 680 12 S880 24 1000 12"/>
+      <circle cx="340" cy="12" r="3.5"/><circle cx="680" cy="12" r="3.5"/>
+    </svg>
+
+
+    <article>
+      <h2><span class="n">01</span>An old debate</h2>
+      <p>Synthetic data versus real data has been argued about for about as long as people have been evaluating models. Both sides have a point, and both get used everywhere. What I want here is a mental model: given an agent and a thing you want to measure or train, how do you pick?</p>
+      <p>My answer comes down to three questions about your data, and one about how much of it you need.</p>
+
+      <h2><span class="n">02</span>When to use real data</h2>
+      <p>Use real data when all three of these are true:</p>
+      <ul class="capabilities">
+        <li>
+          <span class="b-n">Question 1</span>
+          <span class="b-t">Is the data already available to you?</span>
+          <p>Real requests, real traces, real documents you can actually get your hands on, in enough volume to matter.</p>
+        </li>
+        <li>
+          <span class="b-n">Question 2</span>
+          <span class="b-t">Is the ground holding still?</span>
+          <p>Think of a GTM agent that pulls from a database that's always changing. Replay last month's request today and the right answer is different, because the data underneath it moved. If the ground moves, a real example goes stale.</p>
+        </li>
+        <li>
+          <span class="b-n">Question 3</span>
+          <span class="b-t">Can you determine the ground truth yourself?</span>
+          <p>You need to know what the right answer is, with enough confidence to grade against it.</p>
+        </li>
+      </ul>
+
+      <figure>
+        <svg viewBox="0 0 680 250" role="img" aria-label="Decision flow: if data is available, the ground holds still, and you can verify the ground truth, use real data. If any answer is no, or you need scale and control, use synthetic data.">
+          <rect class="dg-box" x="20" y="30" width="150" height="70" rx="14"/>
+          <text class="dg-s" x="95" y="60" text-anchor="middle">data readily</text><text class="dg-s" x="95" y="78" text-anchor="middle">available?</text>
+          <rect class="dg-box" x="200" y="30" width="150" height="70" rx="14"/>
+          <text class="dg-s" x="275" y="60" text-anchor="middle">ground holding</text><text class="dg-s" x="275" y="78" text-anchor="middle">still?</text>
+          <rect class="dg-box" x="380" y="30" width="150" height="70" rx="14"/>
+          <text class="dg-s" x="455" y="60" text-anchor="middle">ground truth</text><text class="dg-s" x="455" y="78" text-anchor="middle">verifiable?</text>
+          <rect class="dg-store" x="560" y="30" width="100" height="70" rx="14"/>
+          <text class="dg-t" x="610" y="71" text-anchor="middle">real</text>
+          <path class="dg-line" d="M170 65 H192 M350 65 H372 M530 65 H552"/>
+          <polygon class="dg-arrow" points="192,59 200,65 192,71"/><polygon class="dg-arrow" points="372,59 380,65 372,71"/><polygon class="dg-arrow" points="552,59 560,65 552,71"/>
+          <text class="dg-s yes" x="181" y="22" text-anchor="middle">yes</text><text class="dg-s yes" x="361" y="22" text-anchor="middle">yes</text><text class="dg-s yes" x="541" y="22" text-anchor="middle">yes</text>
+          <path class="dg-dash" d="M95 100 V170 M275 100 V170 M455 100 V170"/>
+          <text class="dg-s" x="103" y="140">no</text><text class="dg-s" x="283" y="140">no</text><text class="dg-s" x="463" y="140">no</text>
+          <rect class="syn-box" x="20" y="170" width="640" height="56" rx="14"/>
+          <text class="dg-t" x="340" y="198" text-anchor="middle">synthetic</text>
+          <text class="dg-s" x="340" y="216" text-anchor="middle">also: when you need volume, or control over the data</text>
+        </svg>
+        <figcaption>Real data needs all three. Any "no" pushes you toward synthetic.</figcaption>
+      </figure>
+
+      <h2><span class="n">03</span>When to reach for synthetic</h2>
+      <p>The flip side follows from the questions. If the ground truth is extremely difficult or nearly impossible to verify, we lean toward synthetic. When you build the data yourself, you know the answer by construction, so your verifiers can be accurate.</p>
+      <p>The other reason is volume. To get enough data, especially for things like RL environments, synthetic is usually the way. You can scale it up or down as needed, and you get control over what's in it, including, in principle, how hard each task is.</p>
+
+      <h3>A note on difficulty</h3>
+      <p>Difficulty is an interesting one, though. The obvious way to make a task harder is to give the agent more data to dig through. But frontier agents don't typically fail because they were given too much data. I tried this with Engine: extremely long traces, but with failure patterns that were easy to spot. The agents had no trouble at all.</p>
+      <p>What actually makes a task difficult is its own question, and I'll save it for a separate post. For now, the point is that "synthetic lets you control difficulty" is true only if you know which knob controls it, and length usually isn't that knob.</p>
+
+      <h2><span class="n">04</span>Building synthetic data when the ground moves</h2>
+      <p>When the ground moves, the thing you need most is a fixed ground truth. Here's how we build synthetic data for that case.</p>
+      <ol>
+        <li><strong>Start from the requests.</strong> Look at the types of requests this agent actually gets, and work out which tool calls each one makes and what information it needs to retrieve.</li>
+        <li><strong>Seed, then mock.</strong> Write seed data for the world the request lives in, then turn it into mock data in exactly the format the agent would normally get back from SQL or its tool calls.</li>
+        <li><strong>Intercept at the API layer.</strong> Use a sandbox proxy: the agent runs normally, but its outbound calls are intercepted and routed to a fake backend that returns the mock data. The agent doesn't know the difference.</li>
+        <li><strong>Grade against what you seeded.</strong> Because the pipeline wrote the seed documents, it knows the right answer. That means you can run deterministic checks, plus LLM judges or other methods for the parts of an answer that need judgment.</li>
+      </ol>
+
+      <figure>
+        <svg viewBox="0 0 680 230" role="img" aria-label="Sandbox proxy pattern: the agent's tool and SQL calls are intercepted by a proxy and answered by a fake backend serving mock data built from seed data; a grader checks the answer against the seeds.">
+          <rect class="dg-box" x="20" y="40" width="150" height="70" rx="14"/>
+          <text class="dg-t" x="95" y="72" text-anchor="middle">agent</text><text class="dg-s" x="95" y="93" text-anchor="middle">runs unchanged</text>
+          <path class="dg-line" d="M170 75 H222"/><polygon class="dg-arrow" points="222,69 230,75 222,81"/>
+          <text class="dg-s" x="196" y="64" text-anchor="middle">calls</text>
+          <rect class="dg-store" x="236" y="40" width="170" height="70" rx="14"/>
+          <text class="dg-t" x="321" y="72" text-anchor="middle">sandbox proxy</text><text class="dg-s" x="321" y="93" text-anchor="middle">intercepts</text>
+          <path class="dg-line" d="M406 75 H458"/><polygon class="dg-arrow" points="458,69 466,75 458,81"/>
+          <rect class="dg-box" x="472" y="40" width="188" height="70" rx="14"/>
+          <text class="dg-t" x="566" y="72" text-anchor="middle">fake backend</text><text class="dg-s" x="566" y="93" text-anchor="middle">returns mock data</text>
+          <rect class="dg-box" x="472" y="150" width="188" height="56" rx="14"/>
+          <text class="dg-s" x="566" y="183" text-anchor="middle">seed data</text>
+          <path class="dg-dash" d="M566 150 V118"/><polygon class="dg-arrow2" points="560,120 566,112 572,120"/>
+          <rect class="dg-box" x="20" y="150" width="386" height="56" rx="14"/>
+          <text class="dg-s" x="213" y="176" text-anchor="middle">grader: deterministic checks + LLM judge</text>
+          <text class="dg-s" x="213" y="194" text-anchor="middle">against the known answer</text>
+          <path class="dg-dash" d="M472 178 H414"/><polygon class="dg-arrow2" points="416,172 408,178 416,184"/>
+          <path class="dg-dash" d="M95 110 V142"/><polygon class="dg-arrow2" points="89,140 95,148 101,140"/>
+        </svg>
+        <figcaption>The seed data is the ground truth. The proxy makes it look like production to the agent, and the grader checks the answer against it.</figcaption>
+      </figure>
+
+      <h2><span class="n">05</span>The trade-off</h2>
+      <h3>Real data is prod-faithful by definition</h3>
+      <p>The big advantage of real data is that there's no risk of it not being prod-faithful. You found it in production. It's a request someone actually made, or a problem that actually happened.</p>
+      <p>For LangSmith Engine, that means traces that are guaranteed to contain an error, because a later pull request confirmed it and fixed it. That makes hill climbing far more reliable: when a change improves the score, it improved on real data and real problems.</p>
+
+      <h3>Synthetic data needs proof it transfers</h3>
+      <p>Real data isn't always available, for all the reasons above. So we hill climb on synthetic data instead, whether that means iterating on the harness or running RL on a model. The risk is that the synthetic world drifts from the real one, and you get better at a version of the problem that doesn't exist in production.</p>
+      <p>That's why we need online indicators that an improvement actually worked. Honestly, we need them for both kinds of data, but synthetic data leans on them harder.</p>
+
+      <h2><span class="n">06</span>Closing the loop in production</h2>
+      <p>Online indicators are very specific to the agent. For search, a common one is the negative feedback rate. But the one I like most is a flywheel.</p>
+      <p>Think of it as my <a href="/blog/regression-evals/">regression evals</a> approach, applied to production traces. An agent monitors your traces, and for every behavior on your list, you track how the agent is performing in production:</p>
+      <ul>
+        <li><strong>Randomly sample</strong> production traces, so you're seeing real traffic rather than the cases you thought to look at.</li>
+        <li><strong>Align each trace to a behavior,</strong> so every behavior on the list has coverage.</li>
+        <li><strong>Score each one with a verifier</strong> that's specific to the task, so you know whether the behavior worked.</li>
+      </ul>
+      <p>With full coverage and a verifier per behavior, you can see that a change is working in prod, not just on the eval set. Rox wrote about a similar system, <a href="https://www.rox.com/articles/living-evals-an-eval-suite-that-grows-from-production" target="_blank" rel="noopener">Living Evals</a>, where an agent reads production conversations each week, groups them into behaviors and turns the failures into evals.</p>
+
+      <h2><span class="n">07</span>The mental model</h2>
+      <ol>
+        <li>Use real data when it's readily available, the ground isn't moving, and you can verify the ground truth yourself.</li>
+        <li>Use synthetic data when the ground truth is hard to verify, or when you need volume and control. Just don't assume more data means harder tasks.</li>
+        <li>When the ground moves, start from the agent's requests, seed the world, mock at the API layer behind a sandbox proxy, and grade against what you seeded.</li>
+        <li>Real data is prod-faithful by construction. Synthetic data has to prove it transfers.</li>
+        <li>Either way, close the loop with online indicators: sample production traces, align them to behaviors, and verify each one.</li>
+      </ol>
+
+      <section class="refs">
+        <h2>References</h2>
+        <ol>
+          <li>Nick Bohm, <a href="/blog/regression-evals/">"Regression Evals for Agents"</a>.</li>
+          <li>Rox, <a href="https://www.rox.com/articles/living-evals-an-eval-suite-that-grows-from-production" target="_blank" rel="noopener">"Living Evals: an eval suite that grows from production"</a>.</li>
+        </ol>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <a href="/">← Back home</a>
+    <span>© <span id="year"></span> Nick Bohm</span>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
