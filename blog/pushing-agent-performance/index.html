@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pushing Agent Performance · Nick Bohm</title>
+  <meta name="description" content="Top models are jagged in different places. How to use that to push agent performance on ambiguous work: fusion, alternating models and harnesses, and one focus per run.">
+  <link rel="icon" href="https://avatars.githubusercontent.com/u/75355003?v=4">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #E8DCC7; --bg-card: #DFD0B4;
+      --ink: #23301A; --ink-muted: #4F5A3F; --accent-text: #4B5A24;
+      --line: rgba(35, 48, 26, 0.14); --line-strong: rgba(35, 48, 26, 0.28);
+      --moss: #606C38; --sage: #8B9D83; --gold: #C08E3A; --terracotta: #C66B3D; --clay: #B08B6E;
+      --dot: rgba(96, 108, 56, 0.18); --glow: rgba(192, 142, 58, 0.28);
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #141A10; --bg-card: #1C2417;
+        --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+        --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+        --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #141A10; --bg-card: #1C2417;
+      --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+      --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+      --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px);
+      background-size: 26px 26px;
+      color: var(--ink);
+      font-family: "Epilogue", system-ui, sans-serif; font-weight: 300;
+      font-size: 19px; line-height: 1.7;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+    body::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 200; opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    a { color: inherit; }
+
+    nav {
+      position: fixed; top: 16px; left: 16px; right: 16px; z-index: 100;
+      max-width: 1100px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px 10px 22px;
+      background: color-mix(in srgb, var(--bg) 80%, transparent);
+      border: 1px solid var(--line); border-radius: 999px;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .brand { font-family: "Space Mono", monospace; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand .seed { width: 10px; height: 10px; border-radius: 50% 0 50% 50%; background: var(--moss); transform: rotate(-45deg); }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links a { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink-muted); text-decoration: none; transition: color 0.3s; }
+    .nav-links a:hover { color: var(--ink); }
+    .theme-toggle { font-family: "Space Mono", monospace; font-size: 12px; background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+    .theme-toggle:hover { border-color: var(--gold); }
+
+    .post { max-width: 720px; margin: 0 auto; padding: 160px 24px 40px; }
+    .meta { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+    .meta .sep { color: var(--line-strong); }
+    h1 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 144;
+      font-weight: 300; font-size: clamp(44px, 7vw, 76px); letter-spacing: -0.03em; line-height: 1.0; margin-bottom: 26px;
+    }
+    h1 em { font-style: italic; color: var(--moss); margin-right: 0.08em; }
+    :root[data-theme="dark"] h1 em { color: var(--accent-text); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) h1 em { color: var(--accent-text); } }
+    .dek { font-size: 22px; line-height: 1.5; color: var(--ink-muted); margin-bottom: 48px; }
+
+    .vine-rule { display: block; width: 100%; height: 24px; margin: 8px 0 40px; }
+    .vine-rule path { fill: none; stroke: var(--sage); stroke-width: 1.5; }
+    .vine-rule circle { fill: var(--gold); }
+
+    article h2 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 72;
+      font-weight: 400; font-size: 34px; letter-spacing: -0.02em; line-height: 1.15;
+      margin: 64px 0 18px;
+    }
+    article h2 .n { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: block; letter-spacing: 0; margin-bottom: 6px; }
+    article h3 { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-weight: 500; font-size: 22px; margin: 36px 0 10px; }
+    article p { margin-bottom: 22px; }
+    article strong { font-weight: 500; }
+    article a { text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+    article a:hover { color: var(--accent-text); }
+    article ul, article ol { margin: 0 0 24px 1.2em; }
+    article li { margin-bottom: 10px; padding-left: 4px; }
+    article li::marker { color: var(--moss); font-family: "Space Mono", monospace; font-size: 0.85em; }
+    code { font-family: "Space Mono", monospace; font-size: 0.82em; background: color-mix(in srgb, var(--sage) 22%, transparent); padding: 2px 6px; border-radius: 6px; }
+
+    blockquote {
+      margin: 32px 0; padding: 4px 0 4px 26px;
+      border-left: 3px solid var(--gold);
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-style: italic;
+      font-size: 24px; line-height: 1.4; color: var(--ink);
+    }
+    blockquote cite { display: block; margin-top: 10px; font-family: "Space Mono", monospace; font-style: normal; font-size: 13px; color: var(--ink-muted); }
+
+    .callout {
+      background: var(--bg-card); border: 1px solid var(--line); border-radius: 24px;
+      padding: 28px 30px; margin: 36px 0;
+    }
+    .callout .k { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); margin-bottom: 8px; display: block; }
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Two-loop diagram */
+    figure { margin: 40px 0; }
+    figure svg { width: 100%; height: auto; display: block; }
+    figcaption { font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); margin-top: 12px; line-height: 1.6; }
+    .dg-box { fill: var(--bg-card); stroke: var(--line-strong); stroke-width: 1.5; }
+    .dg-store { fill: var(--bg); stroke: var(--moss); stroke-width: 2; }
+    .dg-t { font-family: "Fraunces", Georgia, serif; font-size: 19px; fill: var(--ink); }
+    .dg-s { font-family: "Space Mono", monospace; font-size: 11.5px; fill: var(--ink-muted); }
+    .dg-line { fill: none; stroke: var(--moss); stroke-width: 2; }
+    .dg-dash { fill: none; stroke: var(--clay); stroke-width: 2; stroke-dasharray: 4 6; }
+    .dg-arrow { fill: var(--moss); }
+    .dg-arrow2 { fill: var(--clay); }
+    .dg-via { fill: var(--bg); stroke: var(--gold); stroke-width: 2.5; }
+
+    /* Capabilities */
+    .capabilities { list-style: none; margin: 28px 0 32px !important; display: grid; gap: 14px; }
+    .capabilities li { margin: 0; padding: 22px 24px; border: 1px dashed var(--line-strong); border-radius: 20px; }
+    .capabilities .b-n { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); display: block; margin-bottom: 4px; }
+    .capabilities .b-t { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-size: 22px; font-weight: 400; display: block; margin-bottom: 8px; line-height: 1.25; }
+    .capabilities p { margin: 0 0 8px; font-size: 17px; color: var(--ink-muted); }
+    .capabilities p:last-child { margin-bottom: 0; }
+    .capabilities .check { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink); }
+
+    .refs { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+    .refs h2 { margin-top: 0; font-size: 26px; }
+    .refs ol { font-size: 16px; color: var(--ink-muted); }
+
+    footer { max-width: 720px; margin: 40px auto 0; padding: 32px 24px 56px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 640px) {
+      body { font-size: 17.5px; }
+      .post { padding-top: 120px; }
+      .dek { font-size: 19px; }
+      article h2 { font-size: 28px; }
+      blockquote { font-size: 20px; }
+      .nav-links a.hide-sm { display: none; }
+    }
+    /* Pareto + cache diagrams */
+    .ax { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+    .ax-label { fill: var(--ink); }
+    .frontier { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw 2.4s ease forwards 0.3s; }
+    .frontier-label { fill: var(--accent-text); }
+    .pt-on circle { fill: var(--gold); }
+    .pt-off circle { fill: var(--bg-card); stroke: var(--sage); stroke-width: 1.5; }
+    .pt-you { fill: var(--terracotta); }
+    .seg-hit { fill: var(--moss); }
+    .seg-txt { fill: #F1E9DA; }
+    .seg-new { fill: none; stroke: var(--clay); stroke-width: 1.8; stroke-dasharray: 5 5; }
+    .bars-a rect, .key-a, .run-a circle { fill: var(--gold); }
+    .bars-b rect, .key-b, .run-b circle { fill: var(--moss); }
+    .key-c, .run-c circle { fill: var(--terracotta); }
+    .venn-a { fill: var(--gold); fill-opacity: .28; stroke: var(--gold); stroke-width: 1.5; }
+    .venn-a2 { fill: var(--gold); fill-opacity: .22; stroke: var(--gold); stroke-width: 1.5; stroke-dasharray: 5 5; }
+    .venn-b { fill: var(--moss); fill-opacity: .35; stroke: var(--sage); stroke-width: 1.5; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/" class="brand"><span class="seed"></span>nick bohm</a>
+    <div class="nav-links">
+      <a href="/#writing" class="hide-sm">Writing</a>
+      <a href="https://github.com/Nickbohm555" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </nav>
+
+  <main class="post">
+    <div class="meta"><span>December 8, 2026</span><span class="sep">/</span><span>Agents · Performance</span></div>
+    <h1>Pushing Agent <em>Performance</em></h1>
+    <p class="dek">On ambiguous work, the hard part is covering a solution space you can't fully see. Top models are jagged in different places, and that's something you can use.</p>
+
+    <svg class="vine-rule" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 12 C120 0 220 24 340 12 S560 0 680 12 S880 24 1000 12"/>
+      <circle cx="340" cy="12" r="3.5"/><circle cx="680" cy="12" r="3.5"/>
+    </svg>
+
+
+    <article>
+      <h2><span class="n">01</span>The solution space you can't see</h2>
+      <p>In my <a href="/blog/cutting-agent-cost/">last post</a> I went after the cost axis of the Pareto curve. This one goes after the other axis: how do you push an agent's performance up?</p>
+      <p>Some work has a clear answer. Fix this bug, pass these tests. But a lot of the most valuable agent work is ambiguous. Finding failures in an agent's traces is one example; scientific research is another. There's no list of every right answer to check against, and it's hard to know how big the solution space even is. An agent can do a good job, find real things, and still miss a whole region it never thought to look in.</p>
+      <p>For that kind of work, performance isn't just about getting each answer right. It's about coverage: how much of the space you actually explore.</p>
+
+      <h2><span class="n">02</span>The jagged frontier</h2>
+      <p>You've probably seen the idea of the <a href="https://www.hbs.edu/faculty/Pages/item.aspx?num=64700" target="_blank" rel="noopener">jagged frontier</a>: models are surprisingly strong at some tasks and surprisingly weak at others, and the line between the two is uneven. What's become clear lately is that the top models are jagged in <em>different</em> places. They're close on the leaderboards, but they don't think alike.</p>
+      <p>We see this directly when we run our agent with different models. Same harness, same traces, same instructions, and each model comes back with a noticeably different set of findings. One is better at spotting certain kinds of issues; another catches things the first one walks right past.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 300" role="img" aria-label="Illustrative chart: two frontier models score differently across six issue types; each is stronger on some types and weaker on others.">
+          <path class="ax" d="M50 20 V240 H660"/>
+          <g class="bars-a">
+            <rect x="72" y="70" width="34" height="170" rx="4"/>
+            <rect x="172" y="150" width="34" height="90" rx="4"/>
+            <rect x="272" y="60" width="34" height="180" rx="4"/>
+            <rect x="372" y="170" width="34" height="70" rx="4"/>
+            <rect x="472" y="95" width="34" height="145" rx="4"/>
+            <rect x="572" y="135" width="34" height="105" rx="4"/>
+          </g>
+          <g class="bars-b">
+            <rect x="110" y="130" width="34" height="110" rx="4"/>
+            <rect x="210" y="65" width="34" height="175" rx="4"/>
+            <rect x="310" y="120" width="34" height="120" rx="4"/>
+            <rect x="410" y="75" width="34" height="165" rx="4"/>
+            <rect x="510" y="150" width="34" height="90" rx="4"/>
+            <rect x="610" y="80" width="34" height="160" rx="4"/>
+          </g>
+          <text class="dg-s" x="108" y="262" text-anchor="middle">latency</text>
+          <text class="dg-s" x="208" y="262" text-anchor="middle">tool errors</text>
+          <text class="dg-s" x="308" y="262" text-anchor="middle">looping</text>
+          <text class="dg-s" x="408" y="262" text-anchor="middle">bad answers</text>
+          <text class="dg-s" x="508" y="262" text-anchor="middle">caching</text>
+          <text class="dg-s" x="608" y="262" text-anchor="middle">prompt drift</text>
+          <rect class="key-a" x="60" y="282" width="12" height="12" rx="3"/><text class="dg-s" x="80" y="292">model A</text>
+          <rect class="key-b" x="160" y="282" width="12" height="12" rx="3"/><text class="dg-s" x="180" y="292">model B</text>
+        </svg>
+        <figcaption>Illustrative. Two models with similar overall scores can be strong on completely different issue types.</figcaption>
+      </figure>
+
+      <p>If the models were all good at the same things, you'd just pick the best one. Because they're jagged in different places, there's something to gain from using more than one.</p>
+
+      <h2><span class="n">03</span>Fusion: run both, then synthesize</h2>
+      <p>If you don't care about cost, the most direct way to use this is something like <a href="https://openrouter.ai/tool/fusion" target="_blank" rel="noopener">OpenRouter's Fusion</a>. Several models answer the same question in parallel, and a final step compares their answers and synthesizes one result from all of them.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 200" role="img" aria-label="Fusion: two different models run on the same task in parallel, and a synthesis step merges their findings into one answer.">
+          <rect class="dg-box" x="20" y="70" width="130" height="60" rx="14"/><text class="dg-s" x="85" y="105" text-anchor="middle">same task</text>
+          <path class="dg-line" d="M150 100 C190 100 190 50 226 50 M150 100 C190 100 190 150 226 150"/>
+          <polygon class="dg-arrow" points="226,44 234,50 226,56"/><polygon class="dg-arrow" points="226,144 234,150 226,156"/>
+          <rect class="dg-box" x="240" y="22" width="170" height="56" rx="14"/><text class="dg-t" x="325" y="56" text-anchor="middle">model A</text>
+          <rect class="dg-box" x="240" y="122" width="170" height="56" rx="14"/><text class="dg-t" x="325" y="156" text-anchor="middle">model B</text>
+          <path class="dg-line" d="M410 50 C450 50 450 100 486 100 M410 150 C450 150 450 100 486 100"/>
+          <polygon class="dg-arrow" points="486,94 494,100 486,106"/>
+          <rect class="dg-store" x="500" y="62" width="160" height="76" rx="16"/>
+          <text class="dg-t" x="580" y="96" text-anchor="middle">synthesize</text>
+          <text class="dg-s" x="580" y="119" text-anchor="middle">merge + dedupe</text>
+        </svg>
+        <figcaption>Each model explores the space its own way. The synthesis step keeps the union and resolves the disagreements.</figcaption>
+      </figure>
+
+      <p>This is helpful wherever a wider range of answers matters: open-ended search, research questions, finding failures. You pay for two runs plus the synthesis, but you cover ground a single model wouldn't.</p>
+
+      <h3>The same model twice isn't the same thing</h3>
+      <p>Here's the part I find most interesting. When we ran the same model twice and merged the results, we didn't see this benefit. Two runs of one model mostly find the same things, because they share the same blind spots. Two different models overlap far less.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 210" role="img" aria-label="Two runs of the same model overlap heavily; two different models overlap less, so their union covers more of the solution space.">
+          <text class="dg-t" x="170" y="30" text-anchor="middle">Same model, twice</text>
+          <circle class="venn-a" cx="150" cy="115" r="70"/><circle class="venn-a2" cx="190" cy="115" r="70"/>
+          <text class="dg-s" x="170" y="200" text-anchor="middle">mostly the same findings</text>
+          <text class="dg-t" x="510" y="30" text-anchor="middle">Two different models</text>
+          <circle class="venn-a" cx="455" cy="115" r="70"/><circle class="venn-b" cx="565" cy="115" r="70"/>
+          <text class="dg-s" x="510" y="200" text-anchor="middle">a much wider union</text>
+        </svg>
+        <figcaption>Diversity comes from different models, not from more samples of one.</figcaption>
+      </figure>
+
+      <h2><span class="n">04</span>Alternating instead of fusing</h2>
+      <p>Fusion runs the models side by side on the same task. Another way to take advantage of the jagged frontier is to alternate between them over time.</p>
+      <p>If you have a long-term goal the agent is working toward over many sessions, you don't need one model and one harness to do every session. You can have different models, or entirely different harnesses, take turns working toward the same goal, all writing into the same long-term memory. Each one picks up where the others left off and brings its own strengths to the next stretch of work. For long-running tasks across sessions, this gets you the breadth of fusion without paying for two models on every run.</p>
+
+      <h2><span class="n">05</span>One focus per run</h2>
+      <p>The same idea applies inside a single model. Say you want your agent to search for several completely different issue types. You can try to do it all in one go, with one run that looks for everything. But one trend we've noticed is that within a single run, agents are hesitant to take on more work. Even with compaction freeing up room in the context, they'll do a solid job on the first few things and then start wrapping up.</p>
+      <p>I think of each session like a person doing deep work. You get your best results when you sit down focused on one thing, not when you try to juggle five. It's probably better not to ask for so much at once, even from frontier models.</p>
+      <blockquote>Instead of spreading attention thin across many things in one scan, give each run a dedicated focus.</blockquote>
+
+      <h2><span class="n">06</span>Alternating modes and harnesses</h2>
+      <p>This is where alternating really pays off. Rotate through modes, models and harnesses across runs, and each run gets one dedicated focus while the series as a whole covers everything.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 230" role="img" aria-label="Runs alternate between focuses and models over time; each run has one dedicated focus, and all of them write into a shared long-term memory.">
+          <path class="dg-line" d="M30 70 H650"/>
+          <g class="run-a"><circle cx="70" cy="70" r="20"/><circle cx="310" cy="70" r="20"/><circle cx="550" cy="70" r="20"/></g>
+          <g class="run-b"><circle cx="150" cy="70" r="20"/><circle cx="390" cy="70" r="20"/><circle cx="630" cy="70" r="20"/></g>
+          <g class="run-c"><circle cx="230" cy="70" r="20"/><circle cx="470" cy="70" r="20"/></g>
+          <text class="dg-s" x="30" y="30">run 1 → run 8, over days or weeks</text>
+          <path class="dg-dash" d="M70 92 V150 M150 92 V150 M230 92 V150 M310 92 V150 M390 92 V150 M470 92 V150 M550 92 V150 M630 92 V150"/>
+          <rect class="dg-store" x="30" y="150" width="620" height="44" rx="14"/>
+          <text class="dg-t" x="340" y="178" text-anchor="middle">shared long-term memory</text>
+          <rect class="key-a" x="30" y="208" width="12" height="12" rx="3"/><text class="dg-s" x="50" y="218">focus 1 · model A</text>
+          <rect class="key-b" x="220" y="208" width="12" height="12" rx="3"/><text class="dg-s" x="240" y="218">focus 2 · model B</text>
+          <rect class="key-c" x="410" y="208" width="12" height="12" rx="3"/><text class="dg-s" x="430" y="218">focus 3 · other harness</text>
+        </svg>
+        <figcaption>Every run goes deep on one thing. The memory is what turns a series of focused runs into one long piece of work.</figcaption>
+      </figure>
+
+      <p>You get the best of all worlds: the depth of a single focused session, the breadth of many models, and none of the hesitation that comes from asking one run to do everything.</p>
+
+      <h2><span class="n">07</span>Proving it over weeks</h2>
+      <p>The catch with this approach is that its payoff is spread over time. A single run of an alternating setup won't look better than a single run of anything else, because the benefit only shows up across many runs.</p>
+      <p>That's where continual learning benchmarks come in. Instead of scoring one run, they score how much an agent finds and fixes across a long series of runs toward the same goal. With them, we can measure the effectiveness of alternating models, modes and harnesses across weeks or even months, and compare it directly against running one model on everything.</p>
+
+      <h2><span class="n">08</span>Pulling it together</h2>
+      <ol>
+        <li>For ambiguous work, performance means coverage of a solution space you can't fully see.</li>
+        <li>Top models are jagged in different places, so using more than one widens what you find.</li>
+        <li>If cost is no object, fuse them: run different models in parallel and synthesize. Two runs of the same model won't give you the same lift.</li>
+        <li>For long-running goals, alternate models and harnesses across sessions instead.</li>
+        <li>Give each run one dedicated focus rather than asking it to do everything at once.</li>
+        <li>Measure the result over weeks with continual learning benchmarks, not one run at a time.</li>
+      </ol>
+
+      <section class="refs">
+        <h2>References</h2>
+        <ol>
+          <li>Dell'Acqua et al., <a href="https://www.hbs.edu/faculty/Pages/item.aspx?num=64700" target="_blank" rel="noopener">"Navigating the Jagged Technological Frontier"</a>, Harvard Business School.</li>
+          <li>OpenRouter, <a href="https://openrouter.ai/tool/fusion" target="_blank" rel="noopener">"Fusion"</a>.</li>
+        </ol>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <a href="/">← Back home</a>
+    <span>© <span id="year"></span> Nick Bohm</span>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
