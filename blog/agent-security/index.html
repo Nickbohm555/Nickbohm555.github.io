@@ -267,7 +267,8 @@
 
       <h3>Layer 2: callback, custom logic per host</h3>
       <p>Passing ingress only means the host is allowed. Within a host, you usually want much finer control. With GitHub, maybe the agent should read anything but only write to one specific repo, or only push to one branch.</p>
-      <p>That's what the callback layer is for. Before the agent runs, your backend writes the write token to the callback layer, along with the context it needs to make decisions, like the repo this run is allowed to touch. Then, for each request:</p>
+      <p>That's what the callback layer is for. A callback isn't an endpoint the agent calls. It's logic you register ahead of time that the proxy itself calls partway through every request, to ask "should this get a token, and which one?" The agent never knows it exists, so there's nothing for it to call around or probe.</p>
+      <p>Before the agent runs, your backend writes the write token to the callback layer, along with the context it needs to make decisions, like the repo this run is allowed to touch. Then, for each request:</p>
       <ol>
         <li>Ingress validates the host.</li>
         <li>Your callback logic looks at the request: is it a write? Does the repo match the one registered for this run?</li>
