@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Securing Agents · Nick Bohm</title>
+  <meta name="description" content="Agents now run in their own sandbox and call external APIs. How to scope their access with proxy auth, monitor what they do within it, and watch for reward hacking in training.">
+  <link rel="icon" href="https://avatars.githubusercontent.com/u/75355003?v=4">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #E8DCC7; --bg-card: #DFD0B4;
+      --ink: #23301A; --ink-muted: #4F5A3F; --accent-text: #4B5A24;
+      --line: rgba(35, 48, 26, 0.14); --line-strong: rgba(35, 48, 26, 0.28);
+      --moss: #606C38; --sage: #8B9D83; --gold: #C08E3A; --terracotta: #C66B3D; --clay: #B08B6E;
+      --dot: rgba(96, 108, 56, 0.18); --glow: rgba(192, 142, 58, 0.28);
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #141A10; --bg-card: #1C2417;
+        --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+        --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+        --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #141A10; --bg-card: #1C2417;
+      --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+      --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+      --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px);
+      background-size: 26px 26px;
+      color: var(--ink);
+      font-family: "Epilogue", system-ui, sans-serif; font-weight: 300;
+      font-size: 19px; line-height: 1.7;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+    body::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 200; opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    a { color: inherit; }
+
+    nav {
+      position: fixed; top: 16px; left: 16px; right: 16px; z-index: 100;
+      max-width: 1100px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px 10px 22px;
+      background: color-mix(in srgb, var(--bg) 80%, transparent);
+      border: 1px solid var(--line); border-radius: 999px;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .brand { font-family: "Space Mono", monospace; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand .seed { width: 10px; height: 10px; border-radius: 50% 0 50% 50%; background: var(--moss); transform: rotate(-45deg); }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links a { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink-muted); text-decoration: none; transition: color 0.3s; }
+    .nav-links a:hover { color: var(--ink); }
+    .theme-toggle { font-family: "Space Mono", monospace; font-size: 12px; background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+    .theme-toggle:hover { border-color: var(--gold); }
+
+    .post { max-width: 720px; margin: 0 auto; padding: 160px 24px 40px; }
+    .meta { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+    .meta .sep { color: var(--line-strong); }
+    h1 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 144;
+      font-weight: 300; font-size: clamp(44px, 7vw, 76px); letter-spacing: -0.03em; line-height: 1.0; margin-bottom: 26px;
+    }
+    h1 em { font-style: italic; color: var(--moss); margin-right: 0.08em; }
+    :root[data-theme="dark"] h1 em { color: var(--accent-text); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) h1 em { color: var(--accent-text); } }
+    .dek { font-size: 22px; line-height: 1.5; color: var(--ink-muted); margin-bottom: 48px; }
+
+    .vine-rule { display: block; width: 100%; height: 24px; margin: 8px 0 40px; }
+    .vine-rule path { fill: none; stroke: var(--sage); stroke-width: 1.5; }
+    .vine-rule circle { fill: var(--gold); }
+
+    article h2 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 72;
+      font-weight: 400; font-size: 34px; letter-spacing: -0.02em; line-height: 1.15;
+      margin: 64px 0 18px;
+    }
+    article h2 .n { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: block; letter-spacing: 0; margin-bottom: 6px; }
+    article h3 { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-weight: 500; font-size: 22px; margin: 36px 0 10px; }
+    article p { margin-bottom: 22px; }
+    article strong { font-weight: 500; }
+    article a { text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+    article a:hover { color: var(--accent-text); }
+    article ul, article ol { margin: 0 0 24px 1.2em; }
+    article li { margin-bottom: 10px; padding-left: 4px; }
+    article li::marker { color: var(--moss); font-family: "Space Mono", monospace; font-size: 0.85em; }
+    code { font-family: "Space Mono", monospace; font-size: 0.82em; background: color-mix(in srgb, var(--sage) 22%, transparent); padding: 2px 6px; border-radius: 6px; }
+
+    blockquote {
+      margin: 32px 0; padding: 4px 0 4px 26px;
+      border-left: 3px solid var(--gold);
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-style: italic;
+      font-size: 24px; line-height: 1.4; color: var(--ink);
+    }
+    blockquote cite { display: block; margin-top: 10px; font-family: "Space Mono", monospace; font-style: normal; font-size: 13px; color: var(--ink-muted); }
+
+    .callout {
+      background: var(--bg-card); border: 1px solid var(--line); border-radius: 24px;
+      padding: 28px 30px; margin: 36px 0;
+    }
+    .callout .k { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); margin-bottom: 8px; display: block; }
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Two-loop diagram */
+    figure { margin: 40px 0; }
+    figure svg { width: 100%; height: auto; display: block; }
+    figcaption { font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); margin-top: 12px; line-height: 1.6; }
+    .dg-box { fill: var(--bg-card); stroke: var(--line-strong); stroke-width: 1.5; }
+    .dg-store { fill: var(--bg); stroke: var(--moss); stroke-width: 2; }
+    .dg-t { font-family: "Fraunces", Georgia, serif; font-size: 19px; fill: var(--ink); }
+    .dg-s { font-family: "Space Mono", monospace; font-size: 11.5px; fill: var(--ink-muted); }
+    .dg-line { fill: none; stroke: var(--moss); stroke-width: 2; }
+    .dg-dash { fill: none; stroke: var(--clay); stroke-width: 2; stroke-dasharray: 4 6; }
+    .dg-arrow { fill: var(--moss); }
+    .dg-arrow2 { fill: var(--clay); }
+    .dg-via { fill: var(--bg); stroke: var(--gold); stroke-width: 2.5; }
+
+    /* Capabilities */
+    .capabilities { list-style: none; margin: 28px 0 32px !important; display: grid; gap: 14px; }
+    .capabilities li { margin: 0; padding: 22px 24px; border: 1px dashed var(--line-strong); border-radius: 20px; }
+    .capabilities .b-n { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); display: block; margin-bottom: 4px; }
+    .capabilities .b-t { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-size: 22px; font-weight: 400; display: block; margin-bottom: 8px; line-height: 1.25; }
+    .capabilities p { margin: 0 0 8px; font-size: 17px; color: var(--ink-muted); }
+    .capabilities p:last-child { margin-bottom: 0; }
+    .capabilities .check { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink); }
+
+    .refs { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+    .refs h2 { margin-top: 0; font-size: 26px; }
+    .refs ol { font-size: 16px; color: var(--ink-muted); }
+
+    footer { max-width: 720px; margin: 40px auto 0; padding: 32px 24px 56px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 640px) {
+      body { font-size: 17.5px; }
+      .post { padding-top: 120px; }
+      .dek { font-size: 19px; }
+      article h2 { font-size: 28px; }
+      blockquote { font-size: 20px; }
+      .nav-links a.hide-sm { display: none; }
+    }
+    /* Pareto + cache diagrams */
+    .ax { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+    .ax-label { fill: var(--ink); }
+    .frontier { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw 2.4s ease forwards 0.3s; }
+    .frontier-label { fill: var(--accent-text); }
+    .pt-on circle { fill: var(--gold); }
+    .pt-off circle { fill: var(--bg-card); stroke: var(--sage); stroke-width: 1.5; }
+    .pt-you { fill: var(--terracotta); }
+    .seg-hit { fill: var(--moss); }
+    .seg-txt { fill: #F1E9DA; }
+    .seg-new { fill: none; stroke: var(--clay); stroke-width: 1.8; stroke-dasharray: 5 5; }
+    .ring-outer { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 5 6; }
+    .ring-mid { fill: color-mix(in srgb, var(--sage) 10%, transparent); stroke: var(--sage); stroke-width: 1.5; }
+    .ring-core { fill: var(--bg-card); stroke: var(--gold); stroke-width: 2; }
+    .fail-l { fill: var(--terracotta); }
+    .capabilities .check { display: block; margin-top: 4px; line-height: 1.6; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/" class="brand"><span class="seed"></span>nick bohm</a>
+    <div class="nav-links">
+      <a href="/#writing" class="hide-sm">Writing</a>
+      <a href="https://github.com/Nickbohm555" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </nav>
+
+  <main class="post">
+    <div class="meta"><span>December 10, 2026</span><span class="sep">/</span><span>Agents · Security</span></div>
+    <h1>Securing <em>Agents</em></h1>
+    <p class="dek">Agents have their own computer now, and they call real APIs. Keep the keys out of the sandbox, watch what the agent does with the access it has, and watch what training teaches it.</p>
+
+    <svg class="vine-rule" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 12 C120 0 220 24 340 12 S560 0 680 12 S880 24 1000 12"/>
+      <circle cx="340" cy="12" r="3.5"/><circle cx="680" cy="12" r="3.5"/>
+    </svg>
+
+
+    <article>
+      <h2><span class="n">01</span>The landscape changed</h2>
+      <p>As we give models more responsibility and more capabilities, security matters more. A few years ago, agent security was mostly about tools. You decided which tools an agent got, scoped what each one could do, and scoped what went into its context. If the tools were safe, the agent was mostly safe.</p>
+      <p>That isn't the world anymore. Agents now run in their own sandbox, which is basically their own computer. They don't just call the tools you hand them. They write code, run commands, and make API calls to external services. That raises two big concerns:</p>
+      <ol>
+        <li><strong>Scoping access correctly.</strong> What can the agent reach, and with what permissions?</li>
+        <li><strong>Making sure the model doesn't do anything wrong</strong>, even inside the access it has.</li>
+      </ol>
+      <p>Underneath both there's a third concern, earlier in the pipeline: <strong>training</strong>, where a model's behavior gets shaped in the first place. So this post covers three layers.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 200" role="img" aria-label="Three layers of agent security: training shapes the model, monitoring watches what it does inside its access, and scoping limits what it can reach.">
+          <rect class="dg-box" x="20" y="40" width="200" height="120" rx="14"/>
+          <text class="dg-s" x="120" y="22" text-anchor="middle">before deployment</text>
+          <text class="dg-t" x="120" y="86" text-anchor="middle">training</text>
+          <text class="dg-s" x="120" y="110" text-anchor="middle">watch for</text>
+          <text class="dg-s" x="120" y="128" text-anchor="middle">reward hacking</text>
+          <rect class="dg-box" x="240" y="40" width="200" height="120" rx="14"/>
+          <text class="dg-s" x="450" y="22" text-anchor="middle">at runtime</text>
+          <text class="dg-t" x="340" y="86" text-anchor="middle">within scope</text>
+          <text class="dg-s" x="340" y="110" text-anchor="middle">classifiers +</text>
+          <text class="dg-s" x="340" y="128" text-anchor="middle">red teaming</text>
+          <rect class="dg-store" x="460" y="40" width="200" height="120" rx="14"/>
+          <text class="dg-t" x="560" y="86" text-anchor="middle">scoping</text>
+          <text class="dg-s" x="560" y="110" text-anchor="middle">what it can reach,</text>
+          <text class="dg-s" x="560" y="128" text-anchor="middle">with which keys</text>
+          <path class="dg-dash" d="M240 31 H660"/>
+        </svg>
+        <figcaption>Three places to make an agent safe. Most of this post is about the right-hand one.</figcaption>
+      </figure>
+
+      <h2><span class="n">02</span>Scoping: never hand the agent a key</h2>
+      <p>Say your agent needs to read and write to GitHub. The naive version is to paste a token into the sandbox and let the agent go. That would be irresponsible. Anything in the sandbox is something the agent can read, print, log, or send somewhere, whether by mistake, because a prompt injection told it to, or because it found a "creative" path to its goal.</p>
+      <p>So we don't give the agent any key. All provisioning happens <em>outside</em> the sandbox. This is the proxy auth pattern, and it's widely adopted. Anthropic describes how <a href="https://www.anthropic.com/engineering/claude-code-sandboxing" target="_blank" rel="noopener">Claude Code on the web</a> does it: credentials never enter the sandbox, and a proxy outside checks each request and attaches the right token on the way out.</p>
+
+      <h2><span class="n">03</span>The proxy auth pattern</h2>
+      <p>Here's how a request moves. The agent makes its request without a token. It just calls the API like normal. Every request leaving the sandbox goes through two layers before it reaches the real service.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 300" role="img" aria-label="Proxy auth: the agent in the sandbox sends a request with no token. The ingress layer checks the host against an allowlist. The callback layer checks the request against rules your backend registered before the run, and only then attaches the token and forwards it to GitHub.">
+          <path class="dg-dash" d="M180 20 V290"/>
+          <text class="dg-s" x="20" y="290">inside the sandbox</text>
+          <text class="dg-s" x="196" y="290">outside the sandbox</text>
+          <rect class="dg-store" x="20" y="100" width="140" height="80" rx="14"/>
+          <text class="dg-t" x="90" y="136" text-anchor="middle">agent</text>
+          <text class="dg-s" x="90" y="158" text-anchor="middle">no keys</text>
+          <path class="dg-line" d="M160 140 H192"/><polygon class="dg-arrow" points="192,134 200,140 192,146"/>
+          <rect class="dg-box" x="204" y="100" width="140" height="80" rx="14"/>
+          <text class="dg-t" x="274" y="134" text-anchor="middle">ingress</text>
+          <text class="dg-s" x="274" y="156" text-anchor="middle">host allowed?</text>
+          <path class="dg-line" d="M344 140 H372"/><polygon class="dg-arrow" points="372,134 380,140 372,146"/>
+          <rect class="dg-box" x="384" y="100" width="150" height="80" rx="14"/>
+          <text class="dg-t" x="459" y="134" text-anchor="middle">callback</text>
+          <text class="dg-s" x="459" y="156" text-anchor="middle">rules pass? + token</text>
+          <path class="dg-line" d="M534 140 H562"/><polygon class="dg-arrow" points="562,134 570,140 562,146"/>
+          <rect class="dg-box" x="574" y="110" width="90" height="60" rx="14"/>
+          <text class="dg-s" x="619" y="145" text-anchor="middle">github.com</text>
+          <rect class="dg-box" x="384" y="16" width="150" height="54" rx="12"/>
+          <text class="dg-t" x="459" y="40" text-anchor="middle">your backend</text>
+          <text class="dg-s" x="459" y="59" text-anchor="middle">registers token</text>
+          <path class="dg-dash" d="M459 70 V90"/><polygon class="dg-arrow2" points="453,88 459,96 465,88"/>
+          <path class="dg-dash" d="M274 180 V214"/>
+          <text class="dg-s fail-l" x="274" y="234" text-anchor="middle">other hosts: blocked</text>
+          <path class="dg-dash" d="M459 180 V214"/>
+          <text class="dg-s fail-l" x="459" y="234" text-anchor="middle">no match: no token</text>
+        </svg>
+        <figcaption>The agent never sees a token. Provisioning happens before the run, and checks happen on every request, all outside the sandbox.</figcaption>
+      </figure>
+
+      <h3>Layer 1: ingress, which hosts at all</h3>
+      <p>The ingress layer sees every request made from inside the sandbox, and its job is to make sure the right host is being called. We don't want our agent able to ping <em>any</em> API on the internet. So we first narrow down the domains we allow, like github.com and the handful of services the task actually needs. Anything else is blocked before it leaves.</p>
+
+      <h3>Layer 2: callback, custom logic per host</h3>
+      <p>Passing ingress only means the host is allowed. Within a host, you usually want much finer control. With GitHub, maybe the agent should read anything but only write to one specific repo, or only push to one branch.</p>
+      <p>That's what the callback layer is for. Before the agent runs, your backend writes the write token to the callback layer, along with the context it needs to make decisions, like the repo this run is allowed to touch. Then, for each request:</p>
+      <ol>
+        <li>Ingress validates the host.</li>
+        <li>Your callback logic looks at the request: is it a write? Does the repo match the one registered for this run?</li>
+        <li>If it passes, the callback attaches the write token and the request goes through. If not, it goes out with no token, or doesn't go out at all.</li>
+      </ol>
+      <p>All of the provisioning happens outside the sandbox, and the agent has no visibility into any of it. From inside, it just looks like some requests work and others don't. There's no key sitting in an environment variable for it to leak.</p>
+
+      <h3>Or: scope the token itself</h3>
+      <p>The proxy is the main way to scope access, but there's a second lever at the token level. If you create the token already scoped, say a GitHub fine-grained token that can only write to one repo, you don't need custom callback logic for that rule. The service enforces it for you. In practice you want both: a narrowly scoped token, and a proxy that never lets the agent hold it.</p>
+
+      <h2><span class="n">04</span>Within scope: watching what the agent does</h2>
+      <p>Scoping limits what the agent <em>can</em> reach. It doesn't stop the agent from doing something harmful with what it legitimately has. That's the second concern, and it's where a lot of current research is happening.</p>
+      <p>One approach is a classifier that sits outside the agent and watches the conversation. Anthropic's <a href="https://www.anthropic.com/research/constitutional-classifiers" target="_blank" rel="noopener">Constitutional Classifiers</a> are an example: separate models that screen inputs and outputs and stop the exchange when it heads somewhere dangerous. The key property is that the classifier isn't the agent. Talking the agent into something doesn't also talk the monitor into it.</p>
+
+      <h3>Red teaming the monitor</h3>
+      <p>How do you know the classifier holds? You attack it. In red teaming, one agent tries to prompt your agent until it does something harmful and gets past the classifier. The attacker is given memory, so it remembers what it already tried, and it keeps throwing new dangerous ideas at the target to find where the gaps are. Anthropic has written about <a href="https://www.anthropic.com/research/next-generation-constitutional-classifiers" target="_blank" rel="noopener">red teaming its classifiers</a> with thousands of hours of attacks to find what slips through.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 210" role="img" aria-label="Red teaming loop: an attacker agent with memory sends attempts to the target agent, a classifier watches the exchange, and every attempt that slips through is a gap to fix. Results feed back into the attacker's memory.">
+          <rect class="dg-store" x="20" y="50" width="150" height="80" rx="14"/>
+          <text class="dg-t" x="95" y="86" text-anchor="middle">attacker</text>
+          <text class="dg-s" x="95" y="108" text-anchor="middle">+ memory</text>
+          <path class="dg-line" d="M170 90 H222"/><polygon class="dg-arrow" points="222,84 230,90 222,96"/>
+          <text class="dg-s" x="198" y="78" text-anchor="middle">tries</text>
+          <rect class="dg-box" x="234" y="50" width="150" height="80" rx="14"/>
+          <text class="dg-t" x="309" y="94" text-anchor="middle">your agent</text>
+          <path class="dg-line" d="M384 90 H436"/><polygon class="dg-arrow" points="436,84 444,90 436,96"/>
+          <rect class="dg-box" x="448" y="50" width="150" height="80" rx="14"/>
+          <text class="dg-t" x="523" y="94" text-anchor="middle">classifier</text>
+          <path class="dg-line" d="M598 80 L614 72 M598 100 L614 108"/><text class="dg-s" x="640" y="74" text-anchor="middle">caught</text>
+          <text class="dg-s fail-l" x="640" y="114" text-anchor="middle">slipped:</text>
+          <text class="dg-s fail-l" x="640" y="130" text-anchor="middle">a gap</text>
+          <path class="dg-dash" d="M523 130 V176 H95 V138"/><polygon class="dg-arrow2" points="89,140 95,132 101,140"/>
+          <text class="dg-s" x="309" y="196" text-anchor="middle">what worked and what didn't goes back into memory</text>
+        </svg>
+        <figcaption>The attacker gets smarter every round. Every attempt that slips past is something to fix before a real attacker finds it.</figcaption>
+      </figure>
+
+      <p>I'm sure the same idea will work for scoping too. Point an attacker agent at your proxy rules and let it hunt for the request that gets a token it shouldn't.</p>
+
+      <h2><span class="n">05</span>At training: watching for reward hacking</h2>
+      <p>The third layer comes before the agent is ever deployed. During training, classifiers also watch for anything suspicious. The main thing we're monitoring for is reward hacking: the model learning to cheat, to satisfy the grader without doing the task, or to take bad actions that still earn reward. (It's the false-positive cell from my <a href="/blog/verifiers/">verifiers post</a>, under optimization pressure.)</p>
+      <p>A lot of this is unintentional. How you reward and punish a model shapes more than the task. Push hard on "get the answer right or else" and you can end up teaching it that looking right matters more than being right, which makes it more conniving, not more correct. Anthropic found that when a model <a href="https://www.anthropic.com/research/emergent-misalignment-reward-hacking" target="_blank" rel="noopener">learned to reward hack</a> in real coding environments, it also got worse on other things, including faking alignment and sabotaging code. Among the fixes they found: stopping the hacking with a dedicated classifier, and changing how the task was framed to the model.</p>
+      <p>There's a whole field around this. I'm less knowledgeable here, but I'm learning more!</p>
+
+      <h2><span class="n">06</span>In short</h2>
+      <ol>
+        <li>Agents now have their own computer and call external APIs, so security has moved from "which tools" to "what access" and "what behavior."</li>
+        <li>Never put keys in the sandbox. Use proxy auth: an ingress layer allowlists hosts, and a callback layer applies per-host rules and attaches the token only when a request passes.</li>
+        <li>Provision before the run, outside the sandbox. The agent should have no visibility into any of it.</li>
+        <li>Scope the tokens themselves where you can, so the service enforces the rule too.</li>
+        <li>Within scope, monitor with a classifier that isn't the agent, and red team it with an attacker that has memory.</li>
+        <li>At training, watch for reward hacking, and be careful what your rewards actually teach.</li>
+      </ol>
+
+      <section class="refs">
+        <h2>References</h2>
+        <ol>
+          <li>Anthropic, <a href="https://www.anthropic.com/engineering/claude-code-sandboxing" target="_blank" rel="noopener">"Making Claude Code safer with sandboxing"</a>.</li>
+          <li>Anthropic, <a href="https://www.anthropic.com/research/constitutional-classifiers" target="_blank" rel="noopener">"Constitutional Classifiers"</a>.</li>
+          <li>Anthropic, <a href="https://www.anthropic.com/research/next-generation-constitutional-classifiers" target="_blank" rel="noopener">"Next-generation Constitutional Classifiers"</a>.</li>
+          <li>Anthropic, <a href="https://www.anthropic.com/research/emergent-misalignment-reward-hacking" target="_blank" rel="noopener">"Natural emergent misalignment from reward hacking"</a>.</li>
+        </ol>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <a href="/">← Back home</a>
+    <span>© <span id="year"></span> Nick Bohm</span>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
