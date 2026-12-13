@@ -271,6 +271,12 @@
       <p>This is where online evals come in, and it'll push us to build even better ones. For Engine's issue creation, that could mean Jev evaluators that judge whether each issue is a quality issue. Then the bar for a routing change is concrete: with routing on, we don't drop at all in quality issues found, or in quality issues correctly linked to existing ones.</p>
       <h3>Offline evals as a holdout, where you have ground truth</h3>
       <p>Offline evals can help too, as a holdout set that checks the router sends the right work to the right model before it touches live traffic. That works when you have ground truth. Engine does: there are traces where we know which issues exist, because a later fix confirmed them. Robin mostly doesn't, because there's no right answer to "write me a report." So Robin has to lean mostly on online evals, while an agent like Engine can use both.</p>
+      <p>With ground truth, offline evals can check two different things:</p>
+      <ol>
+        <li><strong>Routing evals:</strong> does the router send each task to the right model? Given a task we know is open-ended, does it pick the stronger one?</li>
+        <li><strong>Capability evals:</strong> can the cheaper model actually do the tasks it gets routed? Run it on the well-defined slice of the holdout and check that it finds the same issues the stronger model does.</li>
+      </ol>
+      <p>A router can be perfectly accurate and still hurt quality if the cheaper model can't handle its share. You need both to pass.</p>
       <ul class="capabilities">
         <li>
           <span class="b-n">Robin</span>
