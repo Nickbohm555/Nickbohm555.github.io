@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Model Routing · Nick Bohm</title>
+  <meta name="description" content="Routing by task type is the obvious idea and often the wrong line. What Robin found about open-ended requests, why every agent has its own complexity signals, and how to prove routing with online evals.">
+  <link rel="icon" href="https://avatars.githubusercontent.com/u/75355003?v=4">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #E8DCC7; --bg-card: #DFD0B4;
+      --ink: #23301A; --ink-muted: #4F5A3F; --accent-text: #4B5A24;
+      --line: rgba(35, 48, 26, 0.14); --line-strong: rgba(35, 48, 26, 0.28);
+      --moss: #606C38; --sage: #8B9D83; --gold: #C08E3A; --terracotta: #C66B3D; --clay: #B08B6E;
+      --dot: rgba(96, 108, 56, 0.18); --glow: rgba(192, 142, 58, 0.28);
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #141A10; --bg-card: #1C2417;
+        --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+        --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+        --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #141A10; --bg-card: #1C2417;
+      --ink: #E8DCC7; --ink-muted: #B4B59A; --accent-text: #D9A94F;
+      --line: rgba(232, 220, 199, 0.12); --line-strong: rgba(232, 220, 199, 0.26);
+      --dot: rgba(139, 157, 131, 0.14); --glow: rgba(192, 142, 58, 0.22);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px);
+      background-size: 26px 26px;
+      color: var(--ink);
+      font-family: "Epilogue", system-ui, sans-serif; font-weight: 300;
+      font-size: 19px; line-height: 1.7;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+    body::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 200; opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    a { color: inherit; }
+
+    nav {
+      position: fixed; top: 16px; left: 16px; right: 16px; z-index: 100;
+      max-width: 1100px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px 10px 22px;
+      background: color-mix(in srgb, var(--bg) 80%, transparent);
+      border: 1px solid var(--line); border-radius: 999px;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .brand { font-family: "Space Mono", monospace; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand .seed { width: 10px; height: 10px; border-radius: 50% 0 50% 50%; background: var(--moss); transform: rotate(-45deg); }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links a { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink-muted); text-decoration: none; transition: color 0.3s; }
+    .nav-links a:hover { color: var(--ink); }
+    .theme-toggle { font-family: "Space Mono", monospace; font-size: 12px; background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+    .theme-toggle:hover { border-color: var(--gold); }
+
+    .post { max-width: 720px; margin: 0 auto; padding: 160px 24px 40px; }
+    .meta { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+    .meta .sep { color: var(--line-strong); }
+    h1 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 144;
+      font-weight: 300; font-size: clamp(44px, 7vw, 76px); letter-spacing: -0.03em; line-height: 1.0; margin-bottom: 26px;
+    }
+    h1 em { font-style: italic; color: var(--moss); margin-right: 0.08em; }
+    :root[data-theme="dark"] h1 em { color: var(--accent-text); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) h1 em { color: var(--accent-text); } }
+    .dek { font-size: 22px; line-height: 1.5; color: var(--ink-muted); margin-bottom: 48px; }
+
+    .vine-rule { display: block; width: 100%; height: 24px; margin: 8px 0 40px; }
+    .vine-rule path { fill: none; stroke: var(--sage); stroke-width: 1.5; }
+    .vine-rule circle { fill: var(--gold); }
+
+    article h2 {
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100, "opsz" 72;
+      font-weight: 400; font-size: 34px; letter-spacing: -0.02em; line-height: 1.15;
+      margin: 64px 0 18px;
+    }
+    article h2 .n { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accent-text); display: block; letter-spacing: 0; margin-bottom: 6px; }
+    article h3 { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-weight: 500; font-size: 22px; margin: 36px 0 10px; }
+    article p { margin-bottom: 22px; }
+    article strong { font-weight: 500; }
+    article a { text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+    article a:hover { color: var(--accent-text); }
+    article ul, article ol { margin: 0 0 24px 1.2em; }
+    article li { margin-bottom: 10px; padding-left: 4px; }
+    article li::marker { color: var(--moss); font-family: "Space Mono", monospace; font-size: 0.85em; }
+    code { font-family: "Space Mono", monospace; font-size: 0.82em; background: color-mix(in srgb, var(--sage) 22%, transparent); padding: 2px 6px; border-radius: 6px; }
+
+    blockquote {
+      margin: 32px 0; padding: 4px 0 4px 26px;
+      border-left: 3px solid var(--gold);
+      font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-style: italic;
+      font-size: 24px; line-height: 1.4; color: var(--ink);
+    }
+    blockquote cite { display: block; margin-top: 10px; font-family: "Space Mono", monospace; font-style: normal; font-size: 13px; color: var(--ink-muted); }
+
+    .callout {
+      background: var(--bg-card); border: 1px solid var(--line); border-radius: 24px;
+      padding: 28px 30px; margin: 36px 0;
+    }
+    .callout .k { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); margin-bottom: 8px; display: block; }
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Two-loop diagram */
+    figure { margin: 40px 0; }
+    figure svg { width: 100%; height: auto; display: block; }
+    figcaption { font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); margin-top: 12px; line-height: 1.6; }
+    .dg-box { fill: var(--bg-card); stroke: var(--line-strong); stroke-width: 1.5; }
+    .dg-store { fill: var(--bg); stroke: var(--moss); stroke-width: 2; }
+    .dg-t { font-family: "Fraunces", Georgia, serif; font-size: 19px; fill: var(--ink); }
+    .dg-s { font-family: "Space Mono", monospace; font-size: 11.5px; fill: var(--ink-muted); }
+    .dg-line { fill: none; stroke: var(--moss); stroke-width: 2; }
+    .dg-dash { fill: none; stroke: var(--clay); stroke-width: 2; stroke-dasharray: 4 6; }
+    .dg-arrow { fill: var(--moss); }
+    .dg-arrow2 { fill: var(--clay); }
+    .dg-via { fill: var(--bg); stroke: var(--gold); stroke-width: 2.5; }
+
+    /* Capabilities */
+    .capabilities { list-style: none; margin: 28px 0 32px !important; display: grid; gap: 14px; }
+    .capabilities li { margin: 0; padding: 22px 24px; border: 1px dashed var(--line-strong); border-radius: 20px; }
+    .capabilities .b-n { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent-text); display: block; margin-bottom: 4px; }
+    .capabilities .b-t { font-family: "Fraunces", Georgia, serif; font-variation-settings: "SOFT" 100; font-size: 22px; font-weight: 400; display: block; margin-bottom: 8px; line-height: 1.25; }
+    .capabilities p { margin: 0 0 8px; font-size: 17px; color: var(--ink-muted); }
+    .capabilities p:last-child { margin-bottom: 0; }
+    .capabilities .check { font-family: "Space Mono", monospace; font-size: 13px; color: var(--ink); }
+
+    .refs { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+    .refs h2 { margin-top: 0; font-size: 26px; }
+    .refs ol { font-size: 16px; color: var(--ink-muted); }
+
+    footer { max-width: 720px; margin: 40px auto 0; padding: 32px 24px 56px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-family: "Space Mono", monospace; font-size: 12px; color: var(--ink-muted); }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 640px) {
+      body { font-size: 17.5px; }
+      .post { padding-top: 120px; }
+      .dek { font-size: 19px; }
+      article h2 { font-size: 28px; }
+      blockquote { font-size: 20px; }
+      .nav-links a.hide-sm { display: none; }
+    }
+    /* Pareto + cache diagrams */
+    .ax { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+    .ax-label { fill: var(--ink); }
+    .frontier { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw 2.4s ease forwards 0.3s; }
+    .frontier-label { fill: var(--accent-text); }
+    .pt-on circle { fill: var(--gold); }
+    .pt-off circle { fill: var(--bg-card); stroke: var(--sage); stroke-width: 1.5; }
+    .pt-you { fill: var(--terracotta); }
+    .seg-hit { fill: var(--moss); }
+    .seg-txt { fill: #F1E9DA; }
+    .seg-new { fill: none; stroke: var(--clay); stroke-width: 1.8; stroke-dasharray: 5 5; }
+    .ring-outer { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 5 6; }
+    .ring-mid { fill: color-mix(in srgb, var(--sage) 10%, transparent); stroke: var(--sage); stroke-width: 1.5; }
+    .ring-core { fill: var(--bg-card); stroke: var(--gold); stroke-width: 2; }
+    .fail-l { fill: var(--terracotta); }
+    .capabilities .check { display: block; margin-top: 4px; line-height: 1.6; }
+    .bar-o { fill: var(--gold); }
+    .bar-s { fill: var(--sage); }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/" class="brand"><span class="seed"></span>nick bohm</a>
+    <div class="nav-links">
+      <a href="/#writing" class="hide-sm">Writing</a>
+      <a href="https://github.com/Nickbohm555" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </nav>
+
+  <main class="post">
+    <div class="meta"><span>December 12, 2026</span><span class="sep">/</span><span>Agents · Routing</span></div>
+    <h1>Model <em>Routing</em></h1>
+    <p class="dek">Routing by task type is the obvious first idea. The line that matters is usually how clear the task is, and every agent has its own signals for that.</p>
+
+    <svg class="vine-rule" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 12 C120 0 220 24 340 12 S560 0 680 12 S880 24 1000 12"/>
+      <circle cx="340" cy="12" r="3.5"/><circle cx="680" cy="12" r="3.5"/>
+    </svg>
+
+
+    <article>
+      <h2><span class="n">01</span>My first take was too simple</h2>
+      <p>I just read two posts on model routing: Cursor's <a href="https://cursor.com/blog/how-cursor-router-works" target="_blank" rel="noopener">How Cursor Router chooses the right model</a> from August, and LangChain's <a href="https://www.langchain.com/blog/second-frontier-of-intelligence" target="_blank" rel="noopener">What It Actually Takes to Build on the Second Frontier of Intelligence</a>, on routing for Robin, our internal coding agent.</p>
+      <p>Going in, my view of routing was simple: look at the type of task, and map types to models. Task A is easy, so send it to the cheaper model. Task B is hard, so send it to the frontier model.</p>
+      <p>It isn't quite that simple. The line that matters usually isn't the <em>type</em> of task. It's how clear the task is.</p>
+
+      <h2><span class="n">02</span>First, the eval problem</h2>
+      <p>Before you can route anything, you need to know whether the cheaper model is good enough. For an agent like Robin, offline evals don't get you very far. A lot of requests have no clear answer. There's no ground truth for "write me a report" or "look into why this is slow," so there's nothing to grade against.</p>
+      <p>Instead, routing like this depends on high-quality <strong>online evals</strong>, scored on real threads:</p>
+      <ul class="capabilities">
+        <li>
+          <span class="b-n">Signal 1</span>
+          <span class="b-t">Task completion</span>
+          <p>A decision model like Jev answers yes/no questions about each thread. Did the agent make meaningful progress? Did it finish what was asked? Do its tool calls back up what it claimed it did?</p>
+        </li>
+        <li>
+          <span class="b-n">Signal 2</span>
+          <span class="b-t">User friction</span>
+          <p>An LLM judge that reads the thread and scores how much the user struggled: how often they had to correct the agent, and signs of frustration. Two threads can both end in a merged PR, and one of them can still have been painful.</p>
+        </li>
+      </ul>
+
+      <h2><span class="n">03</span>What Robin found</h2>
+      <p>With those evals in place, the team split live traffic between two models: Claude Opus 5.5 and GPT-6.1 Sol. Looking across all threads, there was no meaningful difference in completion, friction, PRs opened or merge rate. And splitting by the obvious task types, like writing a report, fixing a bug or building a feature, didn't turn up a clear line either.</p>
+      <p>The difference showed up when they split by how <strong>open-ended</strong> the request was. On open-ended asks, like investigating a bug with no known cause, Opus needed noticeably less correction from users. On well-specified asks, like a fix in a known location, Opus had no edge, despite costing several times as much.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 270" role="img" aria-label="Illustrative chart: split by task type, the two models show about the same user friction. Split by how open-ended the request is, the cheaper model shows much more friction on open-ended requests.">
+          <text class="dg-t" x="175" y="24" text-anchor="middle">split by task type</text>
+          <text class="dg-t" x="515" y="24" text-anchor="middle">split by how open-ended</text>
+          <path class="ax" d="M30 50 V200 H320 M370 50 V200 H660"/>
+          <g class="bar-o"><rect x="56" y="140" width="22" height="60" rx="3"/><rect x="151" y="142" width="22" height="58" rx="3"/><rect x="246" y="134" width="22" height="66" rx="3"/><rect x="421" y="150" width="22" height="50" rx="3"/><rect x="561" y="140" width="22" height="60" rx="3"/></g>
+          <g class="bar-s"><rect x="82" y="136" width="22" height="64" rx="3"/><rect x="177" y="138" width="22" height="62" rx="3"/><rect x="272" y="137" width="22" height="63" rx="3"/><rect x="447" y="148" width="22" height="52" rx="3"/><rect x="587" y="70" width="22" height="130" rx="3"/></g>
+          <text class="dg-s" x="80" y="220" text-anchor="middle">report</text>
+          <text class="dg-s" x="175" y="220" text-anchor="middle">bug fix</text>
+          <text class="dg-s" x="270" y="220" text-anchor="middle">feature</text>
+          <text class="dg-s" x="445" y="220" text-anchor="middle">well-defined</text>
+          <text class="dg-s" x="585" y="220" text-anchor="middle">open-ended</text>
+          <rect class="bar-o" x="30" y="246" width="12" height="12" rx="3"/><text class="dg-s" x="50" y="256">Opus 5.5</text>
+          <rect class="bar-s" x="150" y="246" width="12" height="12" rx="3"/><text class="dg-s" x="170" y="256">GPT-6.1 Sol</text>
+          <text class="dg-s" x="660" y="256" text-anchor="end">bar height = user friction</text>
+        </svg>
+        <figcaption>Illustrative. The task type hid the difference. How much the agent had to figure out on its own revealed it.</figcaption>
+      </figure>
+
+      <p>That's the line: not what kind of request it is, but how much the agent has to figure out on its own. So the router checks only that. A decision model answers two yes/no questions about the opening message. Open-ended work goes to Opus, well-defined work goes to Sol. On live traffic, about 70% of threads went to Sol, and cost per thread dropped 42% with no meaningful drop in completion, friction or merged PRs.</p>
+
+      <figure>
+        <svg viewBox="0 0 680 200" role="img" aria-label="Router: a decision model reads the first message and asks whether the request is open-ended. Open-ended goes to the stronger model, well-defined goes to the cheaper one, and online evals score both.">
+          <rect class="dg-box" x="20" y="70" width="130" height="60" rx="14"/><text class="dg-s" x="85" y="98" text-anchor="middle">first</text><text class="dg-s" x="85" y="116" text-anchor="middle">message</text>
+          <path class="dg-line" d="M150 100 H182"/><polygon class="dg-arrow" points="182,94 190,100 182,106"/>
+          <rect class="dg-store" x="194" y="62" width="150" height="76" rx="14"/><text class="dg-t" x="269" y="94" text-anchor="middle">open-ended?</text><text class="dg-s" x="269" y="117" text-anchor="middle">2 yes/no checks</text>
+          <path class="dg-line" d="M344 100 C380 100 380 48 414 48 M344 100 C380 100 380 152 414 152"/>
+          <polygon class="dg-arrow" points="414,42 422,48 414,54"/><polygon class="dg-arrow" points="414,146 422,152 414,158"/>
+          <text class="dg-s" x="372" y="40" text-anchor="middle">yes</text><text class="dg-s" x="372" y="174" text-anchor="middle">no</text>
+          <rect class="dg-box" x="426" y="22" width="120" height="52" rx="12"/><text class="dg-t" x="486" y="53" text-anchor="middle">Opus</text>
+          <rect class="dg-box" x="426" y="126" width="120" height="52" rx="12"/><text class="dg-t" x="486" y="157" text-anchor="middle">Sol</text>
+          <path class="dg-dash" d="M546 48 H600 V88 M546 152 H600 V112"/>
+          <rect class="dg-box" x="566" y="88" width="100" height="24" rx="8"/><text class="dg-s" x="616" y="105" text-anchor="middle">online evals</text>
+        </svg>
+        <figcaption>One cheap decision per thread, and online evals checking that both routes hold up.</figcaption>
+      </figure>
+
+      <p>Cursor landed somewhere similar. Their router estimates how complex each turn is before it looks at task type, and only sends work to a frontier model when the complexity calls for it.</p>
+
+      <h2><span class="n">04</span>Every agent has its own complexity signals</h2>
+      <p>My takeaway for my own work: for LangSmith Engine, we need to find where the complexity actually lies. And it almost certainly won't be in the same place as Robin's.</p>
+      <p>For Robin, a coding agent people talk to in Slack, the signal is something like "does this request go beyond a known fix?" Engine is an async agent that reads traces and files issues. Nobody writes it an opening message, so that signal doesn't exist. Its complexity probably lives somewhere else: how novel a failure looks compared to what's already on the board, or how much evidence has to be pieced together before you can call something an issue. Those are guesses. The work is finding the real ones.</p>
+      <blockquote>The task type is easy to see and often useless. The complexity signal is specific to your agent, and finding it is most of the work.</blockquote>
+
+      <h2><span class="n">05</span>Proving the routing works</h2>
+      <p>Finding the signal is half of it. The other half is proving that routing on it doesn't cost you quality.</p>
+      <h3>Online evals do the proving</h3>
+      <p>This is where online evals come in, and it'll push us to build even better ones. For Engine's issue creation, that could mean Jev evaluators that judge whether each issue is a quality issue. Then the bar for a routing change is concrete: with routing on, we don't drop at all in quality issues found, or in quality issues correctly linked to existing ones.</p>
+      <h3>Offline evals as a holdout, where you have ground truth</h3>
+      <p>Offline evals can help too, as a holdout set that checks the router sends the right work to the right model before it touches live traffic. That works when you have ground truth. Engine does: there are traces where we know which issues exist, because a later fix confirmed them. Robin mostly doesn't, because there's no right answer to "write me a report." So Robin has to lean mostly on online evals, while an agent like Engine can use both.</p>
+      <ul class="capabilities">
+        <li>
+          <span class="b-n">Robin</span>
+          <span class="b-t">Online evals carry it</span>
+          <p>Most requests have no ground truth, so completion and friction on live threads are the proof.</p>
+        </li>
+        <li>
+          <span class="b-n">Engine</span>
+          <span class="b-t">Online evals, plus an offline holdout</span>
+          <p>Confirmed issues give real ground truth, so a holdout can check the routing before it ships, and online evals confirm quality holds in production.</p>
+        </li>
+      </ul>
+
+      <h2><span class="n">06</span>In short</h2>
+      <ol>
+        <li>Routing by task type is the obvious first idea, and often the wrong line.</li>
+        <li>For Robin, the line was how open-ended the request was. Splitting by that showed a real gap between models where task type showed none.</li>
+        <li>You can't route without evals, and for open-ended agents those have to be online: task completion and user friction.</li>
+        <li>Every agent has its own complexity signals. Finding them is the real work.</li>
+        <li>Prove the routing with online evals, and use an offline holdout too when you have ground truth.</li>
+      </ol>
+
+      <section class="refs">
+        <h2>References</h2>
+        <ol>
+          <li>LangChain, <a href="https://www.langchain.com/blog/second-frontier-of-intelligence" target="_blank" rel="noopener">"What It Actually Takes to Build on the Second Frontier of Intelligence"</a>.</li>
+          <li>Cursor, <a href="https://cursor.com/blog/how-cursor-router-works" target="_blank" rel="noopener">"How Cursor Router chooses the right model for the task"</a>.</li>
+        </ol>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <a href="/">← Back home</a>
+    <span>© <span id="year"></span> Nick Bohm</span>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
